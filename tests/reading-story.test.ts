@@ -869,11 +869,14 @@ assert.deepEqual(Object.keys(callData(sceneCalls[0])), [
 	"section",
 ]);
 assert.deepEqual(callData(sceneCalls[0]).visualElements, visualElements);
-// Each image shows only the first part of its pair, never a blend of both.
+assert.match(sceneSystem, /background people/i);
+assert.match(sceneSystem, /still on screen/i);
+// Each image shows only the first part of its pair, never a blend of both,
+// but sees the part read under it so it never contradicts that part.
 assert.deepEqual(
 	sceneCalls.map((call) => callData(call).section),
 	[
-		{ part: 1, text: parts[0].text },
+		{ part: 1, text: parts[0].text, stillOnScreenDuring: [parts[1].text] },
 		{ part: 3, text: parts[2].text },
 	],
 );

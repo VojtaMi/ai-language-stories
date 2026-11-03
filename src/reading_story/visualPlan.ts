@@ -124,7 +124,7 @@ Return only valid JSON matching exactly:
 function imageScenePrompt(genre: Language) {
 	return `Plan one illustration for a finished ${genre.label} reading story.
 
-section is the one story part this image shows. Do not illustrate anything outside it. storyParts is the whole story, in order; use it only to know what is true at this moment, such as the weather, the light, or where everyone and everything is. Never show what happens in other parts. cast says who each character is. visualElements are the story's recurring elements, already designed.
+section is the one story part this image shows. Do not illustrate anything outside it. storyParts is the whole story, in order; use it only to know what is true at this moment, such as the weather, the light, or where everyone and everything is. Never show what happens in other parts. section.stillOnScreenDuring, when present, holds the next parts, which the reader reads while this image is still on screen. Nothing visible may contradict them: what they reveal about this place that is already true at this moment, such as who is there or which seats are taken, must be shown that way. Their events are still not shown. cast says who each character is. visualElements are the story's recurring elements, already designed.
 
 visible:
 - List the names of the visualElements at the scene's place at this moment, according to the whole story, including every one the prompt mentions.
@@ -136,7 +136,9 @@ prompt:
 - Set it where the characters actually are at this moment according to the whole story. When the section only introduces characters, show them in the story's first setting. Never use an empty, neutral, or studio background.
 - When the text has several characters do one physical action together, such as carrying or unlocking something, show one of them doing it and the others beside them.
 - Refer to visual elements by their exact names. Briefly describe any visible person or creature who is not a visual element.
-- Give every visible person or creature's position individually; never use a collective such as "her family," "a group," or "a crowd" in place of naming them. End the cast with "No other people or creatures are visible."
+- Give every visible character's position individually; never use a collective such as "her family" or "a group" in place of naming them.
+- Show the unnamed people the prose implies are there at this moment, such as a performer when a concert is playing, an audience in seats the story says are taken, or shoppers at a busy market. Describe background people briefly as one group with where they are and what they do, such as "listeners in every chair, seen from behind." They are not characters.
+- End the cast with "No other people or creatures are visible."
 - State where each visible object is, the action, time of day, and lighting. Never combine sequential events or show one character or object more than once.
 - Match chronology, location, weather, objects, and actions in the prose exactly. Do not add visible writing unless essential.
 
@@ -303,7 +305,15 @@ export async function generateReadingVisualPlan(
 					cast,
 					storyParts,
 					visualElements: look.visualElements,
-					section: { part: section.shownPart, text: section.text },
+					section: {
+						part: section.shownPart,
+						text: section.text,
+						...(section.sourceParts.length > 1 && {
+							stillOnScreenDuring: section.sourceParts
+								.slice(1)
+								.map((part) => parts[part - 1].text),
+						}),
+					},
 				},
 				VISUAL_SCENE_MAX_TOKENS,
 				(raw) => parseImageScene(parseObject(raw, "image scene"), elementNames),
