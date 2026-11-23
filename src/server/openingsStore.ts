@@ -19,17 +19,17 @@ import {
 	pickRandomNarrationVoice,
 } from "../narrationVoice";
 import { readingSectionDialogue } from "../reading_story/dialogue";
-import { findSeparableVerbs } from "../reading_story/separableVerbs";
+import { findOccurrenceGlosses } from "../reading_story/occurrenceGlosses";
 import {
 	type ChatMessage,
 	generateReadingStory,
 	isSupportedReadingStory,
+	type OccurrenceGloss,
 	type ReadingStory,
 	type ReadingStoryGenerationLog,
 	readingImagePrompt,
 	readingStoryMessages,
 	readingVisualContext,
-	type SeparableVerb,
 } from "../story";
 import type { StoryOpeningAudio } from "../storyAudio";
 import type { StoryBackgroundImage } from "../storyBackground";
@@ -300,32 +300,34 @@ async function createPreparedReadingOpening(
 		wordsBySection(readingStory, genre.id),
 		ttsModel,
 	);
-	const [backgroundImage, openingAudio, wordTranslations, separableVerbs] =
-		await Promise.all([
-			createBackgroundImage(
-				openai,
-				genre,
-				readingImagePrompt(readingStory, 1),
-				id,
-				{
-					sectionIndex: 1,
-					visualContext: readingVisualContext(readingStory, 1),
-				},
-			),
-			createOpeningAudio(openai, text, id, narrationVoice, {
+	const [
+		backgroundImage,
+		openingAudio,
+		{ wordTranslations, occurrenceGlosses },
+	] = await Promise.all([
+		createBackgroundImage(
+			openai,
+			genre,
+			readingImagePrompt(readingStory, 1),
+			id,
+			{
 				sectionIndex: 1,
-				ttsModel,
-				instructions: languageTtsInstructions(genre),
-				...firstSectionDialogue(genre, readingStory),
-			}),
-			prewarmReadingTranslations(openai, genre, readingStory),
-			prepareSeparableVerbs(openai, genre, readingStory),
-		]);
+				visualContext: readingVisualContext(readingStory, 1),
+			},
+		),
+		createOpeningAudio(openai, text, id, narrationVoice, {
+			sectionIndex: 1,
+			ttsModel,
+			instructions: languageTtsInstructions(genre),
+			...firstSectionDialogue(genre, readingStory),
+		}),
+		prepareReadingGlosses(openai, genre, readingStory),
+	]);
 	const preparedStory: ReadingStory = {
 		...readingStory,
 		parts: readingStory.parts.map((part, index) =>
-			separableVerbs[index]?.length
-				? { ...part, separableVerbs: separableVerbs[index] }
+			occurrenceGlosses[index]?.length
+				? { ...part, occurrenceGlosses: occurrenceGlosses[index] }
 				: part,
 		),
 	};
@@ -397,29 +399,38 @@ async function prewarmReadingTranslations(
 	}
 }
 
-async function prepareSeparableVerbs(
+/**
+ * The per-form glossary, then the occurrences it gets wrong in context. The
+ * second pass reads the first, so they run in sequence.
+ */
+async function prepareReadingGlosses(
 	openai: OpenAI,
 	genre: Language,
 	readingStory: ReadingStory,
-): Promise<SeparableVerb[][]> {
-	try {
-		return await findSeparableVerbs(
-			(messages, maxTokens, options) =>
-				completeStructuredAi(
-					openai,
-					messages,
-					maxTokens,
-					options?.model,
-					"",
-					options,
-				),
-			genre,
-			readingStory.parts.map((part) => part.text),
-		);
-	} catch (err) {
-		console.warn("Could not find the story's separable verbs.", err);
-		return [];
-	}
+): Promise<{
+	wordTranslations: Record<string, string>;
+	occurrenceGlosses: OccurrenceGloss[][];
+}> {
+	const wordTranslations = await prewarmReadingTranslations(
+		openai,
+		genre,
+		readingStory,
+	);
+	const occurrenceGlosses = await findOccurrenceGlosses(
+		(messages, maxTokens, options) =>
+			completeStructuredAi(
+				openai,
+				messages,
+				maxTokens,
+				options?.model,
+				"",
+				options,
+			),
+		genre,
+		readingStory.parts.map((part) => part.text),
+		wordTranslations,
+	);
+	return { wordTranslations, occurrenceGlosses };
 }
 
 const backgroundImagesInFlight = new Map<

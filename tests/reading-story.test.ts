@@ -26,14 +26,14 @@ import {
 	readingManuscriptMessages,
 } from "../src/reading_story/manuscript.ts";
 import {
+	findOccurrenceGlosses,
+	locateSpan,
+} from "../src/reading_story/occurrenceGlosses.ts";
+import {
 	applyManuscriptCorrections,
 	parseManuscriptCorrections,
 	READING_STORY_PROOFREAD_MODEL,
 } from "../src/reading_story/proofread.ts";
-import {
-	findSeparableVerbs,
-	locateSeparableVerb,
-} from "../src/reading_story/separableVerbs.ts";
 import {
 	readingStorySentences,
 	readingStorySplitMessages,
@@ -1365,35 +1365,39 @@ console.log(
 {
 	// The quoted span tells the particle from the preposition `auf` before it.
 	const sentence = "Greta steht auf dem Stuhl auf und lacht.";
-	const located = locateSeparableVerb(sentence, "steht auf dem Stuhl auf");
-	assert.deepEqual(located, {
-		verbStart: sentence.indexOf("steht"),
-		particleStart: sentence.lastIndexOf("auf"),
+	assert.deepEqual(locateSpan(sentence, "steht auf dem Stuhl auf"), {
+		start: sentence.indexOf("steht"),
+		end: sentence.lastIndexOf("auf"),
 	});
-	assert.equal(locateSeparableVerb(sentence, "geht auf"), null);
-	assert.equal(locateSeparableVerb(sentence, "steht"), null);
+	assert.equal(locateSpan(sentence, "geht auf"), null);
+	// A span is matched as written first, so `sie` is the object, not `Sie`.
+	const eats = "Sie isst sie und sie lacht.";
+	assert.equal(locateSpan(eats, "sie")?.start, eats.indexOf("sie"));
+	assert.equal(locateSpan(eats, "sie", 2)?.start, eats.lastIndexOf("sie"));
+	assert.equal(locateSpan("sie lacht.", "Sie")?.start, 0);
+	assert.equal(locateSpan(eats, "sie", 3), null);
 
 	const german = getLanguage("german");
 	const parts = [
 		"Greta wacht auf. Sie steht früh auf.",
-		"Dann geht sie aus dem Haus. Das Licht geht aus.",
+		"Dann gehen sie aus dem Haus. Das Licht geht aus.",
 	];
-	const verbs = await findSeparableVerbs(
-		async () =>
-			JSON.stringify({
-				verbs: [
+	const glossary = { sie: "she", aus: "out of" };
+	let prompt = "";
+	const glosses = await findOccurrenceGlosses(
+		async (messages) => {
+			prompt = messages.map((message) => message.content).join("\n");
+			return JSON.stringify({
+				glosses: [
 					{
 						sentence: 2,
 						span: "steht früh auf",
 						lemma: "aufstehen",
 						gloss: "gets up",
 					},
-					{
-						sentence: 4,
-						span: "geht aus",
-						lemma: "ausgehen",
-						gloss: "goes out",
-					},
+					{ sentence: 3, span: "sie", gloss: "they" },
+					// The glossary already says this; it is dropped.
+					{ sentence: 3, span: "aus", gloss: "out of" },
 					// A span absent from its sentence is dropped, not guessed.
 					{
 						sentence: 3,
@@ -1402,43 +1406,59 @@ console.log(
 						gloss: "runs out",
 					},
 				],
-			}),
+			});
+		},
 		german,
 		parts,
+		glossary,
 	);
-	assert.deepEqual(verbs, [
+	assert.match(prompt, /"sie":"she"/);
+	assert.match(prompt, /separable verb/);
+	assert.deepEqual(glosses, [
 		[
 			{
-				verbStart: parts[0].indexOf("steht"),
-				particleStart: parts[0].lastIndexOf("auf"),
+				start: parts[0].indexOf("steht"),
+				partnerStart: parts[0].lastIndexOf("auf"),
 				lemma: "aufstehen",
 				gloss: "gets up",
 			},
 		],
-		[
-			{
-				verbStart: parts[1].lastIndexOf("geht"),
-				particleStart: parts[1].lastIndexOf("aus"),
-				lemma: "ausgehen",
-				gloss: "goes out",
-			},
-		],
+		[{ start: parts[1].indexOf("sie"), gloss: "they" }],
 	]);
 	assert.deepEqual(
-		await findSeparableVerbs(
-			async () => {
-				throw new Error("only languages with separable verbs are annotated");
-			},
-			getLanguage("esperanto"),
+		await findOccurrenceGlosses(
+			async () => "not json",
+			german,
 			parts,
+			glossary,
 		),
 		[[], []],
 	);
 	assert.deepEqual(
-		await findSeparableVerbs(async () => "not json", german, parts),
+		await findOccurrenceGlosses(
+			async () => {
+				throw new Error("provider down");
+			},
+			german,
+			parts,
+			glossary,
+		),
 		[[], []],
 	);
-	console.log("checked separable verbs: located per part, bad output ignored");
+	let esperantoPrompt = "";
+	await findOccurrenceGlosses(
+		async (messages) => {
+			esperantoPrompt = messages[0].content;
+			return '{"glosses":[]}';
+		},
+		getLanguage("esperanto"),
+		["Ŝi vidas lin."],
+		{},
+	);
+	assert.doesNotMatch(esperantoPrompt, /separable verb/);
+	console.log(
+		"checked occurrence glosses: located per part, no-ops and bad output dropped",
+	);
 }
 
 console.log("\nreading story checks passed");

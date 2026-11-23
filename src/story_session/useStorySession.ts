@@ -665,15 +665,14 @@ export function useStorySession({
 				storyParts,
 				// Reuse the contextual glosses prepared with the story; they already
 				// cover every story word, so the recap needs no fresh translation call.
-				// Split verbs add their whole form, which a lookup records.
+				// Split verbs add their dictionary form, which a lookup records.
 				wordTranslations: {
 					...wordTranslationsRef.current,
 					...Object.fromEntries(
 						(readingStoryRef.current?.parts ?? []).flatMap((part) =>
-							(part.separableVerbs ?? []).map((verb) => [
-								verb.lemma.toLowerCase(),
-								verb.gloss,
-							]),
+							(part.occurrenceGlosses ?? []).flatMap((gloss) =>
+								gloss.lemma ? [[gloss.lemma.toLowerCase(), gloss.gloss]] : [],
+							),
 						),
 					),
 				},

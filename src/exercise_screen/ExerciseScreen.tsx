@@ -9,7 +9,7 @@ import "../gallery/gallery.css";
 import { GalleryModal } from "../gallery/GalleryModal";
 import type { Language } from "../languages";
 import { readSelectedNarrationModel } from "../modelSelection/modelSelectionStore";
-import type { ReadingStoryPart, SeparableVerb } from "../story";
+import type { OccurrenceGloss, ReadingStoryPart } from "../story";
 import type { StoryFeedbackRecord } from "../storyFeedback";
 import type { StoryRecapExerciseResult, StoryRecapLesson } from "../storyRecap";
 import { isStoryName } from "../storyVocabulary";
@@ -66,14 +66,16 @@ interface WordPopover extends WordTarget {
 	y: number;
 }
 
-/** Each split verb under both of its tokens' offsets. */
-function separableVerbsByOffset(
-	verbs: SeparableVerb[] | undefined,
-): Map<number, SeparableVerb> {
-	const byOffset = new Map<number, SeparableVerb>();
-	for (const verb of verbs ?? []) {
-		byOffset.set(verb.verbStart, verb);
-		byOffset.set(verb.particleStart, verb);
+/** Each occurrence gloss under its word's offset, and a split verb's particle's. */
+function occurrenceGlossesByOffset(
+	glosses: OccurrenceGloss[] | undefined,
+): Map<number, OccurrenceGloss> {
+	const byOffset = new Map<number, OccurrenceGloss>();
+	for (const gloss of glosses ?? []) {
+		byOffset.set(gloss.start, gloss);
+		if (gloss.partnerStart !== undefined) {
+			byOffset.set(gloss.partnerStart, gloss);
+		}
 	}
 	return byOffset;
 }
@@ -468,29 +470,32 @@ export default function ExerciseScreen({
 		}
 	};
 
-	const activeVerbs = separableVerbsByOffset(
-		readingParts?.find((part) => part.text === activeText)?.separableVerbs,
+	const activeGlosses = occurrenceGlossesByOffset(
+		readingParts?.find((part) => part.text === activeText)?.occurrenceGlosses,
 	);
 	const activeJoin = popover?.joined ?? hoveredJoin;
 
 	/** What the token at `offset` looks up, or null when it has no gloss. */
 	const wordTargetAt = (token: string, offset: number): WordTarget | null => {
-		const verb = activeVerbs.get(offset);
-		if (verb && activeText) {
-			const verbToken = tokenAt(activeText, verb.verbStart);
+		const isName = isStoryName(token, nonTranslatableWords, language.id);
+		const occurrence = isName ? undefined : activeGlosses.get(offset);
+		if (occurrence?.partnerStart !== undefined && activeText) {
+			const first = tokenAt(activeText, occurrence.start);
+			const token = `${first} … ${tokenAt(activeText, occurrence.partnerStart)}`;
 			return {
-				word: verb.lemma,
-				token: `${verbToken} … ${tokenAt(activeText, verb.particleStart)}`,
-				sentenceToken: verbToken,
-				translation: `${verb.lemma} — ${verb.gloss}`,
+				word: occurrence.lemma ?? token,
+				token,
+				sentenceToken: first,
+				translation: occurrence.lemma
+					? `${occurrence.lemma} — ${occurrence.gloss}`
+					: occurrence.gloss,
 				isName: false,
-				joined: verb.verbStart,
+				joined: occurrence.start,
 			};
 		}
-		const isName = isStoryName(token, nonTranslatableWords, language.id);
 		const translation = isName
 			? "(name)"
-			: wordTranslations?.[token.toLowerCase()];
+			: (occurrence?.gloss ?? wordTranslations?.[token.toLowerCase()]);
 		return translation
 			? {
 					word: token,

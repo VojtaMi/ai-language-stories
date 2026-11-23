@@ -15,6 +15,7 @@ generation, tutor, recap, image, and pronunciation guidance from
 | Complete story planning, manuscript, logic check, proofreading, semantic split, visual plan | `src/server/openingsStore.ts`, `src/reading_story/`, `src/story.ts` |
 | Section narration and images | `src/story_session/readingMedia.ts`, `src/server/storyAudioStore.ts`, `src/server/images/` |
 | Contextual word glosses and pronunciation | `src/server/aiEndpointHandlers.ts`, `src/server/wordAudioStore.ts` |
+| Occurrence glosses (where the per-form gloss misfits, and split separable verbs) | `src/reading_story/occurrenceGlosses.ts`, run after the glossary by `src/server/openingsStore.ts` |
 | Story recap | `src/storyRecap.ts` and `src/story_session/` |
 | Next-story brief and anti-repetition record | `src/server/nextStoryBriefService.ts`, `src/server/storyFinalizationService.ts` |
 | Tutor chat | `src/exercise_screen/chatbot/LanguageChatModal.tsx` and `src/ai.ts` |

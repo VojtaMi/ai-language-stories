@@ -38,23 +38,25 @@ export type ChatMessage = {
 export interface ReadingStoryPart {
 	text: string;
 	/**
-	 * Verbs split from their particle in this part (`steht … auf`), glossed as
-	 * one unit. Only languages with separable verbs have them.
+	 * Glosses for single occurrences in this part where the per-form glossary
+	 * does not fit, and split separable verbs joined as one unit.
 	 */
-	separableVerbs?: SeparableVerb[];
+	occurrenceGlosses?: OccurrenceGloss[];
 }
 
 /**
- * One occurrence of a verb split from its particle, located by character
- * offsets in its part's text, so the reader joins exactly these two tokens and
- * every other `auf` in the story stays a preposition.
+ * The gloss of one occurrence in a part, located by character offset in the
+ * part's text, overriding the per-form glossary there: `sie` as she in one
+ * sentence and they in the next, or `steht … auf` joined as one verb.
  */
-export interface SeparableVerb {
-	verbStart: number;
-	particleStart: number;
-	/** Dictionary form, e.g. `aufstehen`. */
-	lemma: string;
-	/** English gloss of the whole verb as used here, e.g. `gets up`. */
+export interface OccurrenceGloss {
+	/** Offset of the word (a split verb's conjugated verb). */
+	start: number;
+	/** A split verb's particle, glossed together with the word at `start`. */
+	partnerStart?: number;
+	/** A split verb's dictionary form, e.g. `aufstehen`. */
+	lemma?: string;
+	/** English gloss as used here, e.g. `she` or `gets up`. */
 	gloss: string;
 }
 
