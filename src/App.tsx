@@ -147,6 +147,7 @@ function ReadingApp({
 		retryOpeningAudio,
 		phase,
 		nonTranslatableWords,
+		readingParts,
 		readingPartIndex,
 		readingPreparationStatus,
 		readingPreparationError,
@@ -305,6 +306,7 @@ function ReadingApp({
 					feedbackEditable={feedbackEditable}
 					wordTranslations={wordTranslations}
 					nonTranslatableWords={nonTranslatableWords}
+					readingParts={readingParts}
 					storyRecapLesson={storyRecapLesson}
 					storyRecapError={storyRecapError}
 					onRegenerateWord={regenerateWordTranslation}

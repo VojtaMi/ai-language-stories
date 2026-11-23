@@ -668,6 +668,14 @@ body {
 	color: inherit;
 }
 
+/* Both halves of a split verb (steht … auf) light up together. */
+.story__word--joined-active {
+	text-decoration-style: solid;
+	text-decoration-color: var(--accent);
+	background: rgba(122, 162, 247, 0.18);
+	border-radius: 3px;
+}
+
 .story__narration-token {
 	color: #6f91c7;
 	transition: color 180ms ease;

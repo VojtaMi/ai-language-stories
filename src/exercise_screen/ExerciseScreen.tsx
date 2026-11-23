@@ -9,6 +9,7 @@ import "../gallery/gallery.css";
 import { GalleryModal } from "../gallery/GalleryModal";
 import type { Language } from "../languages";
 import { readSelectedNarrationModel } from "../modelSelection/modelSelectionStore";
+import type { ReadingStoryPart, SeparableVerb } from "../story";
 import type { StoryFeedbackRecord } from "../storyFeedback";
 import type { StoryRecapExerciseResult, StoryRecapLesson } from "../storyRecap";
 import { isStoryName } from "../storyVocabulary";
@@ -44,15 +45,42 @@ function sentenceContaining(passage: string, token: string): string {
 	);
 }
 
-interface WordPopover {
+/** What a tapped or hovered word looks up: one token, or a split verb as a whole. */
+interface WordTarget {
+	/** Lookup, audio, and regeneration key: the token, or a split verb's lemma. */
 	word: string;
-	/** The word exactly as written, and the passage it was tapped in. */
+	/** The word exactly as written; `steht … auf` for a split verb. */
 	token: string;
-	passage: string;
+	/** A single token of `token` that locates its sentence in the passage. */
+	sentenceToken: string;
 	translation: string;
 	isName: boolean;
+	/** The split verb's `verbStart`, so both of its tokens highlight together. */
+	joined: number | null;
+}
+
+interface WordPopover extends WordTarget {
+	/** The passage the word was tapped in. */
+	passage: string;
 	x: number;
 	y: number;
+}
+
+/** Each split verb under both of its tokens' offsets. */
+function separableVerbsByOffset(
+	verbs: SeparableVerb[] | undefined,
+): Map<number, SeparableVerb> {
+	const byOffset = new Map<number, SeparableVerb>();
+	for (const verb of verbs ?? []) {
+		byOffset.set(verb.verbStart, verb);
+		byOffset.set(verb.particleStart, verb);
+	}
+	return byOffset;
+}
+
+/** The letters-only token at `offset`. */
+function tokenAt(text: string, offset: number): string {
+	return text.slice(offset).match(/^\p{L}+(?:[-’']\p{L}+)*/u)?.[0] ?? "";
 }
 
 /** The translation-only tooltip shown on hover or keyboard focus. */
@@ -89,6 +117,8 @@ interface ExerciseScreenProps {
 	feedbackEditable: boolean;
 	wordTranslations: Record<string, string> | null;
 	nonTranslatableWords: string[];
+	/** The story's parts, for the split verbs of the part being read. */
+	readingParts: ReadingStoryPart[] | null;
 	storyRecapLesson: StoryRecapLesson | null;
 	storyRecapError: string | null;
 	onRegenerateWord: (word: string) => Promise<string | null>;
@@ -128,6 +158,7 @@ export default function ExerciseScreen({
 	feedbackEditable,
 	wordTranslations,
 	nonTranslatableWords,
+	readingParts,
 	storyRecapLesson,
 	storyRecapError,
 	onRegenerateWord,
@@ -154,6 +185,8 @@ export default function ExerciseScreen({
 	} | null>(null);
 	const [popover, setPopover] = useState<WordPopover | null>(null);
 	const [wordHint, setWordHint] = useState<WordHint | null>(null);
+	// The split verb under the pointer or keyboard focus.
+	const [hoveredJoin, setHoveredJoin] = useState<number | null>(null);
 	const hoverTimersRef = useRef<number[]>([]);
 	// Whether the current hover already logged its word, so a click on it after
 	// a long hover is not counted as a second lookup.
@@ -330,6 +363,7 @@ export default function ExerciseScreen({
 		for (const timer of hoverTimersRef.current) window.clearTimeout(timer);
 		hoverTimersRef.current = [];
 		setWordHint(null);
+		setHoveredJoin(null);
 	}, []);
 	useEffect(() => clearWordHover, [clearWordHover]);
 
@@ -340,62 +374,61 @@ export default function ExerciseScreen({
 		return () => window.removeEventListener("scroll", clearWordHover);
 	}, [wordHint, clearWordHover]);
 
-	const logWordLookup = (token: string, isName: boolean) => {
+	const logWordLookup = ({ word, isName }: WordTarget) => {
 		// Word lookups only happen while reading, so every lookup here belongs to
 		// this story — scope it so the story's baseline (not the global cursor)
 		// folds it and no other story can consume it.
-		void logLearnerWordClick(language.id, token, storyId ?? undefined);
-		if (!isName) onWordLookup(token);
+		void logLearnerWordClick(language.id, word, storyId ?? undefined);
+		if (!isName) onWordLookup(word);
 	};
 
 	const handleWordPointerEnter = (
-		token: string,
-		translation: string,
-		isName: boolean,
+		target: WordTarget,
 		e: React.PointerEvent<HTMLButtonElement>,
 	) => {
 		if (e.pointerType !== "mouse" || !canHover() || popover) return;
 		clearWordHover();
 		hoverLoggedRef.current = false;
+		setHoveredJoin(target.joined);
 		const anchor = wordAnchor(e.currentTarget);
 		hoverTimersRef.current = [
 			window.setTimeout(
-				() => setWordHint({ translation, ...anchor }),
+				() => setWordHint({ translation: target.translation, ...anchor }),
 				HOVER_HINT_DELAY_MS,
 			),
 			window.setTimeout(() => {
 				hoverLoggedRef.current = true;
-				logWordLookup(token, isName);
+				logWordLookup(target);
 			}, HOVER_LOOKUP_DELAY_MS),
 		];
 	};
 
 	const handleWordFocus = (
-		translation: string,
+		target: WordTarget,
 		e: React.FocusEvent<HTMLButtonElement>,
 	) => {
 		if (popover || !e.currentTarget.matches(":focus-visible")) return;
-		setWordHint({ translation, ...wordAnchor(e.currentTarget) });
+		setHoveredJoin(target.joined);
+		setWordHint({
+			translation: target.translation,
+			...wordAnchor(e.currentTarget),
+		});
 	};
 
 	const handleWordClick = (
-		token: string,
-		translation: string,
-		isName: boolean,
+		target: WordTarget,
 		e: React.MouseEvent<HTMLButtonElement>,
 	) => {
 		clearWordHover();
 		const loggedByHover = hoverLoggedRef.current;
 		hoverLoggedRef.current = false;
-		if (!loggedByHover) logWordLookup(token, isName);
-		playWordAudio(token);
+		if (!loggedByHover) logWordLookup(target);
+		playWordAudio(target.word);
 
 		setPopover({
-			word: token.toLowerCase(),
-			token,
+			...target,
+			word: target.word.toLowerCase(),
 			passage: activeText ?? "",
-			translation,
-			isName,
 			...wordAnchor(e.currentTarget),
 		});
 	};
@@ -404,7 +437,7 @@ export default function ExerciseScreen({
 		if (!popover) return;
 		setTutorQuestion((previous) => ({
 			id: (previous?.id ?? 0) + 1,
-			text: `What does "${popover.token}" mean in "${sentenceContaining(popover.passage, popover.token)}", and why does it have this form?`,
+			text: `What does "${popover.token}" mean in "${sentenceContaining(popover.passage, popover.sentenceToken)}", and why does it have this form?`,
 		}));
 		setPopover(null);
 		setChatOpen(true);
@@ -418,12 +451,56 @@ export default function ExerciseScreen({
 				onRegenerateWord(popover.word),
 				regenerateWordAudioUrl(language.id, popover.word),
 			]);
-			if (updated) setPopover((p) => p && { ...p, translation: updated });
+			if (updated) {
+				setPopover(
+					(p) =>
+						p && {
+							...p,
+							translation:
+								p.joined === null ? updated : `${p.word} — ${updated}`,
+						},
+				);
+			}
 			setWordAudioUrls((prev) => ({ ...prev, [popover.word]: audioUrl }));
 			playWordAudio(popover.word, audioUrl);
 		} finally {
 			setRegenerating(false);
 		}
+	};
+
+	const activeVerbs = separableVerbsByOffset(
+		readingParts?.find((part) => part.text === activeText)?.separableVerbs,
+	);
+	const activeJoin = popover?.joined ?? hoveredJoin;
+
+	/** What the token at `offset` looks up, or null when it has no gloss. */
+	const wordTargetAt = (token: string, offset: number): WordTarget | null => {
+		const verb = activeVerbs.get(offset);
+		if (verb && activeText) {
+			const verbToken = tokenAt(activeText, verb.verbStart);
+			return {
+				word: verb.lemma,
+				token: `${verbToken} … ${tokenAt(activeText, verb.particleStart)}`,
+				sentenceToken: verbToken,
+				translation: `${verb.lemma} — ${verb.gloss}`,
+				isName: false,
+				joined: verb.verbStart,
+			};
+		}
+		const isName = isStoryName(token, nonTranslatableWords, language.id);
+		const translation = isName
+			? "(name)"
+			: wordTranslations?.[token.toLowerCase()];
+		return translation
+			? {
+					word: token,
+					token,
+					sentenceToken: token,
+					translation,
+					isName,
+					joined: null,
+				}
+			: null;
 	};
 
 	return (
@@ -458,27 +535,25 @@ export default function ExerciseScreen({
 										{token}
 									</span>
 								);
-							const isName = isStoryName(
-								token,
-								nonTranslatableWords,
-								language.id,
-							);
-							const translation = isName
-								? "(name)"
-								: wordTranslations?.[token.toLowerCase()];
-							return translation ? (
+							const target = wordTargetAt(token, match.index);
+							return target ? (
 								<button
 									key={match.index}
 									type="button"
-									className={`story__word ${narrationClass ?? ""}`}
-									onClick={(e) =>
-										handleWordClick(token, translation, isName, e)
-									}
-									onPointerEnter={(e) =>
-										handleWordPointerEnter(token, translation, isName, e)
-									}
+									className={[
+										"story__word",
+										target.joined !== null && "story__word--joined",
+										target.joined !== null &&
+											target.joined === activeJoin &&
+											"story__word--joined-active",
+										narrationClass,
+									]
+										.filter(Boolean)
+										.join(" ")}
+									onClick={(e) => handleWordClick(target, e)}
+									onPointerEnter={(e) => handleWordPointerEnter(target, e)}
 									onPointerLeave={clearWordHover}
-									onFocus={(e) => handleWordFocus(translation, e)}
+									onFocus={(e) => handleWordFocus(target, e)}
 									onBlur={clearWordHover}
 								>
 									{token}

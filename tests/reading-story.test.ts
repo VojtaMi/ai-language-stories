@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { narrationWordAtTime } from "../src/exercise_screen/story/narrationTiming.ts";
-import type { Language } from "../src/languages.ts";
+import { getLanguage, type Language } from "../src/languages.ts";
 import {
 	DEFAULT_TEXT_MODEL,
 	READING_STORY_MAX_TOKENS,
@@ -30,6 +30,10 @@ import {
 	parseManuscriptCorrections,
 	READING_STORY_PROOFREAD_MODEL,
 } from "../src/reading_story/proofread.ts";
+import {
+	findSeparableVerbs,
+	locateSeparableVerb,
+} from "../src/reading_story/separableVerbs.ts";
 import {
 	readingStorySentences,
 	readingStorySplitMessages,
@@ -1357,5 +1361,84 @@ assert.equal(imageCalls, 2);
 console.log(
 	"checked reading media: one provider call per odd section and the last",
 );
+
+{
+	// The quoted span tells the particle from the preposition `auf` before it.
+	const sentence = "Greta steht auf dem Stuhl auf und lacht.";
+	const located = locateSeparableVerb(sentence, "steht auf dem Stuhl auf");
+	assert.deepEqual(located, {
+		verbStart: sentence.indexOf("steht"),
+		particleStart: sentence.lastIndexOf("auf"),
+	});
+	assert.equal(locateSeparableVerb(sentence, "geht auf"), null);
+	assert.equal(locateSeparableVerb(sentence, "steht"), null);
+
+	const german = getLanguage("german");
+	const parts = [
+		"Greta wacht auf. Sie steht früh auf.",
+		"Dann geht sie aus dem Haus. Das Licht geht aus.",
+	];
+	const verbs = await findSeparableVerbs(
+		async () =>
+			JSON.stringify({
+				verbs: [
+					{
+						sentence: 2,
+						span: "steht früh auf",
+						lemma: "aufstehen",
+						gloss: "gets up",
+					},
+					{
+						sentence: 4,
+						span: "geht aus",
+						lemma: "ausgehen",
+						gloss: "goes out",
+					},
+					// A span absent from its sentence is dropped, not guessed.
+					{
+						sentence: 3,
+						span: "läuft aus",
+						lemma: "auslaufen",
+						gloss: "runs out",
+					},
+				],
+			}),
+		german,
+		parts,
+	);
+	assert.deepEqual(verbs, [
+		[
+			{
+				verbStart: parts[0].indexOf("steht"),
+				particleStart: parts[0].lastIndexOf("auf"),
+				lemma: "aufstehen",
+				gloss: "gets up",
+			},
+		],
+		[
+			{
+				verbStart: parts[1].lastIndexOf("geht"),
+				particleStart: parts[1].lastIndexOf("aus"),
+				lemma: "ausgehen",
+				gloss: "goes out",
+			},
+		],
+	]);
+	assert.deepEqual(
+		await findSeparableVerbs(
+			async () => {
+				throw new Error("only languages with separable verbs are annotated");
+			},
+			getLanguage("esperanto"),
+			parts,
+		),
+		[[], []],
+	);
+	assert.deepEqual(
+		await findSeparableVerbs(async () => "not json", german, parts),
+		[[], []],
+	);
+	console.log("checked separable verbs: located per part, bad output ignored");
+}
 
 console.log("\nreading story checks passed");

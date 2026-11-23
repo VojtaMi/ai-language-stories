@@ -16,6 +16,16 @@ interface LanguageDefinition<Id extends string = string> {
 	pronunciationGuidance?: string;
 	/** The one quotation-mark pair stories use for spoken lines, and for nothing else. */
 	dialogueQuotes: { open: string; close: string };
+	/**
+	 * Verbs split from their particle (`steht … auf`) are glossed as one unit.
+	 * The examples teach the annotator what counts, in this language.
+	 */
+	separableVerbs?: {
+		/** Split verbs, e.g. `"steht … auf" (aufstehen)`. */
+		examples: string;
+		/** A look-alike where the word is a preposition, e.g. `"geht aus dem Laden"`. */
+		prepositionExample: string;
+	};
 }
 
 function defineLanguages<const Id extends string>(
@@ -64,6 +74,10 @@ export const languages = defineLanguages([
 	},
 	{
 		id: "german",
+		separableVerbs: {
+			examples: '"steht … auf" (aufstehen), "zieht … an" (anziehen)',
+			prepositionExample: '"geht aus dem Laden", "stellt sie auf den Tisch"',
+		},
 		label: "German",
 		shortCode: "DE",
 		locale: "de",
@@ -102,6 +116,10 @@ export const languages = defineLanguages([
 	},
 	{
 		id: "dutch",
+		separableVerbs: {
+			examples: '"staat … op" (opstaan), "belt … op" (opbellen)',
+			prepositionExample: '"loopt uit de winkel", "zet het op de tafel"',
+		},
 		label: "Dutch",
 		shortCode: "NL",
 		locale: "nl",

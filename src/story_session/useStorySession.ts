@@ -665,7 +665,18 @@ export function useStorySession({
 				storyParts,
 				// Reuse the contextual glosses prepared with the story; they already
 				// cover every story word, so the recap needs no fresh translation call.
-				wordTranslations: wordTranslationsRef.current ?? {},
+				// Split verbs add their whole form, which a lookup records.
+				wordTranslations: {
+					...wordTranslationsRef.current,
+					...Object.fromEntries(
+						(readingStoryRef.current?.parts ?? []).flatMap((part) =>
+							(part.separableVerbs ?? []).map((verb) => [
+								verb.lemma.toLowerCase(),
+								verb.gloss,
+							]),
+						),
+					),
+				},
 				lookedUpWords: [...wordLookupsRef.current],
 			}),
 		[language.id],
@@ -1411,6 +1422,7 @@ export function useStorySession({
 		retryOpeningAudio,
 		narrationVoice,
 		nonTranslatableWords: readingStory?.properNames ?? [],
+		readingParts: readingStory?.parts ?? null,
 		languageFocus: readingStory?.languageFocus,
 		regenerateWordTranslation: handleRegenerateWord,
 		resumeStory,

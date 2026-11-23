@@ -37,6 +37,25 @@ export type ChatMessage = {
 /** One presentation section of the immutable finished prose the learner reads. */
 export interface ReadingStoryPart {
 	text: string;
+	/**
+	 * Verbs split from their particle in this part (`steht … auf`), glossed as
+	 * one unit. Only languages with separable verbs have them.
+	 */
+	separableVerbs?: SeparableVerb[];
+}
+
+/**
+ * One occurrence of a verb split from its particle, located by character
+ * offsets in its part's text, so the reader joins exactly these two tokens and
+ * every other `auf` in the story stays a preposition.
+ */
+export interface SeparableVerb {
+	verbStart: number;
+	particleStart: number;
+	/** Dictionary form, e.g. `aufstehen`. */
+	lemma: string;
+	/** English gloss of the whole verb as used here, e.g. `gets up`. */
+	gloss: string;
 }
 
 /**

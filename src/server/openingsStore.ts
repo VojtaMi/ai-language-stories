@@ -19,6 +19,7 @@ import {
 	pickRandomNarrationVoice,
 } from "../narrationVoice";
 import { readingSectionDialogue } from "../reading_story/dialogue";
+import { findSeparableVerbs } from "../reading_story/separableVerbs";
 import {
 	type ChatMessage,
 	generateReadingStory,
@@ -28,6 +29,7 @@ import {
 	readingImagePrompt,
 	readingStoryMessages,
 	readingVisualContext,
+	type SeparableVerb,
 } from "../story";
 import type { StoryOpeningAudio } from "../storyAudio";
 import type { StoryBackgroundImage } from "../storyBackground";
@@ -298,32 +300,42 @@ async function createPreparedReadingOpening(
 		wordsBySection(readingStory, genre.id),
 		ttsModel,
 	);
-	const [backgroundImage, openingAudio, wordTranslations] = await Promise.all([
-		createBackgroundImage(
-			openai,
-			genre,
-			readingImagePrompt(readingStory, 1),
-			id,
-			{
+	const [backgroundImage, openingAudio, wordTranslations, separableVerbs] =
+		await Promise.all([
+			createBackgroundImage(
+				openai,
+				genre,
+				readingImagePrompt(readingStory, 1),
+				id,
+				{
+					sectionIndex: 1,
+					visualContext: readingVisualContext(readingStory, 1),
+				},
+			),
+			createOpeningAudio(openai, text, id, narrationVoice, {
 				sectionIndex: 1,
-				visualContext: readingVisualContext(readingStory, 1),
-			},
+				ttsModel,
+				instructions: languageTtsInstructions(genre),
+				...firstSectionDialogue(genre, readingStory),
+			}),
+			prewarmReadingTranslations(openai, genre, readingStory),
+			prepareSeparableVerbs(openai, genre, readingStory),
+		]);
+	const preparedStory: ReadingStory = {
+		...readingStory,
+		parts: readingStory.parts.map((part, index) =>
+			separableVerbs[index]?.length
+				? { ...part, separableVerbs: separableVerbs[index] }
+				: part,
 		),
-		createOpeningAudio(openai, text, id, narrationVoice, {
-			sectionIndex: 1,
-			ttsModel,
-			instructions: languageTtsInstructions(genre),
-			...firstSectionDialogue(genre, readingStory),
-		}),
-		prewarmReadingTranslations(openai, genre, readingStory),
-	]);
+	};
 	return {
 		id,
 		genreId: genre.id,
 		title,
 		text,
-		messages: readingStoryMessages(genre, readingStory, 1),
-		readingStory,
+		messages: readingStoryMessages(genre, preparedStory, 1),
+		readingStory: preparedStory,
 		readingPartIndex: 1,
 		narrationVoice,
 		wordTranslations,
@@ -382,6 +394,31 @@ async function prewarmReadingTranslations(
 	} catch (err) {
 		console.warn("Could not prewarm reading-story translations.", err);
 		return {};
+	}
+}
+
+async function prepareSeparableVerbs(
+	openai: OpenAI,
+	genre: Language,
+	readingStory: ReadingStory,
+): Promise<SeparableVerb[][]> {
+	try {
+		return await findSeparableVerbs(
+			(messages, maxTokens, options) =>
+				completeStructuredAi(
+					openai,
+					messages,
+					maxTokens,
+					options?.model,
+					"",
+					options,
+				),
+			genre,
+			readingStory.parts.map((part) => part.text),
+		);
+	} catch (err) {
+		console.warn("Could not find the story's separable verbs.", err);
+		return [];
 	}
 }
 
