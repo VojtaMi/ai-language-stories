@@ -546,15 +546,6 @@ export default function ExerciseScreen({
 					/>
 					{phase === "finished" && reviewing && (
 						<div className="story__reading-actions">
-							{selectedIndex > 0 && (
-								<button
-									type="button"
-									className="story__reading-next story__reading-previous"
-									onClick={() => selectPart(selectedIndex - 1)}
-								>
-									Previous part
-								</button>
-							)}
 							<button
 								type="button"
 								className="story__reading-next"
@@ -616,7 +607,6 @@ export default function ExerciseScreen({
 							glossary,
 						)}
 						lang={language.locale}
-						onReread={segments.length ? () => selectPart(0) : undefined}
 						storyId={storyId}
 						currentImageUrl={currentImageUrl}
 						readingTotalParts={readingTotalParts}
@@ -627,7 +617,7 @@ export default function ExerciseScreen({
 						onOpenGallery={() => setGalleryStart("first")}
 						onSubmitStoryFeedback={onSubmitStoryFeedback}
 						onStoryFeedbackDraftChange={onStoryFeedbackDraftChange}
-					/>{" "}
+					/>
 				</div>
 			)}
 

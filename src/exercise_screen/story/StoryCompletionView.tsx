@@ -14,7 +14,6 @@ interface StoryCompletionViewProps extends WordReviewProps {
 	feedbackEditable: boolean;
 	/** The prior feedback shown read-only when a finished save is reopened. */
 	priorFeedback: string | null;
-	onReread?: () => void;
 	canShowGallery: boolean;
 	onOpenGallery: () => void;
 	onSubmitStoryFeedback: (record: StoryFeedbackRecord) => void;
@@ -30,7 +29,6 @@ export function StoryCompletionView({
 	storyFeedbackSubmittedAt,
 	feedbackEditable,
 	priorFeedback,
-	onReread,
 	canShowGallery,
 	onOpenGallery,
 	onSubmitStoryFeedback,
@@ -68,15 +66,6 @@ export function StoryCompletionView({
 			</p>
 
 			<div className="story-completion__actions">
-				{onReread && (
-					<button
-						type="button"
-						className="story-practice__choice story-practice__match-item"
-						onClick={onReread}
-					>
-						Read again
-					</button>
-				)}
 				{canShowGallery && (
 					<button
 						type="button"

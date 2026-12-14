@@ -73,7 +73,11 @@ try {
 	await page.getByText("Congratulations").waitFor();
 	const press = async (name) =>
 		page.getByRole("button", { name, exact: true }).click();
-	await press("Read again");
+	assert.equal(
+		await page.getByRole("button", { name: "Read again" }).count(),
+		0,
+	);
+	await press("La kato dormas.");
 	await page.getByText("Part 1 of 2").waitFor();
 	await page.getByLabel("Narration speed").selectOption("0.75");
 	await page.waitForFunction(() => window.recording.playbackRate === 0.75);
@@ -86,7 +90,11 @@ try {
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	);
-	await press("Previous part");
+	assert.equal(
+		await page.getByRole("button", { name: "Previous part" }).count(),
+		0,
+	);
+	await press("La kato dormas.");
 	await page.locator(".segment__select").last().click();
 	await press("Back to summary");
 	assert.equal(await page.locator(".story__reading").count(), 0);
