@@ -623,6 +623,35 @@ body {
 	margin-bottom: 0.75rem;
 }
 
+.story__listening {
+	display: flex;
+	align-items: center;
+	margin-left: auto;
+	gap: 0.35rem;
+	min-height: 2rem;
+	font-size: 0.85rem;
+	color: #c2cce7;
+	cursor: pointer;
+	accent-color: var(--accent);
+}
+.story__listening input {
+	margin: 0;
+	cursor: pointer;
+}
+.story__reveal {
+	display: block;
+	margin: 1.75rem auto;
+	border: 1px solid var(--story-border);
+	border-radius: 8px;
+	padding: 0.8rem 1.3rem;
+	background: var(--story-panel);
+	color: var(--text);
+	font: inherit;
+	cursor: pointer;
+}
+.story__reveal:is(:hover, :focus-visible) {
+	border-color: var(--accent);
+}
 .story__reading-progress {
 	margin: 0;
 	color: #a9b4e5;

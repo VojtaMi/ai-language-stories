@@ -14,6 +14,7 @@ import type { StoryFeedbackRecord } from "../storyFeedback";
 import type { StoryRecapExerciseResult, StoryRecapLesson } from "../storyRecap";
 import { LanguageChatModal } from "./chatbot/LanguageChatModal";
 import { ExerciseControls } from "./controls/ExerciseControls";
+import { ListeningPassage } from "./story/ListeningPassage";
 import { narrationWordAtTime } from "./story/narrationTiming";
 import { OpeningAudioControl } from "./story/OpeningAudioControl";
 import { StoryCompletionView } from "./story/StoryCompletionView";
@@ -158,6 +159,7 @@ export default function ExerciseScreen({
 		text: string;
 	} | null>(null);
 	const [popover, setPopover] = useState<WordPopover | null>(null);
+	const [listenFirst, setListenFirst] = useState(false);
 	const [playbackRate, setPlaybackRate] = useState(1);
 	const [wordHint, setWordHint] = useState<WordHint | null>(null);
 	// The split verb under the pointer or keyboard focus.
@@ -484,56 +486,61 @@ export default function ExerciseScreen({
 					className="story__reading"
 					key={selectedIndex}
 				>
-					<div className="story__reading-header">
-						{readingProgress && (
-							<p className="story__reading-progress">{readingProgress}</p>
+					<ListeningPassage
+						progress={readingProgress}
+						listenFirst={listenFirst}
+						onListenFirstChange={setListenFirst}
+						hasNarration={Boolean(
+							activeAudioUrl ||
+								(!reviewing && openingAudioLoading && !openingAudioError),
 						)}
-					</div>
-					<p className="story__reading-text" lang={language.locale}>
-						{[...(activeText ?? "").matchAll(WORD_PATTERN)].map((match) => {
-							const token = match[1];
-							const isWord = /\p{L}/u.test(token);
-							const narrationClass = !activeAudioUrl
-								? undefined
-								: activeWordOffset !== null && match.index <= activeWordOffset
-									? "story__narration-token story__narration-token--read"
-									: "story__narration-token";
-							if (!isWord)
-								return (
+					>
+						<p className="story__reading-text" lang={language.locale}>
+							{[...(activeText ?? "").matchAll(WORD_PATTERN)].map((match) => {
+								const token = match[1];
+								const isWord = /\p{L}/u.test(token);
+								const narrationClass = !activeAudioUrl
+									? undefined
+									: activeWordOffset !== null && match.index <= activeWordOffset
+										? "story__narration-token story__narration-token--read"
+										: "story__narration-token";
+								if (!isWord)
+									return (
+										<span key={match.index} className={narrationClass}>
+											{token}
+										</span>
+									);
+								const target = wordTargetAt(token, match.index);
+								return target ? (
+									<button
+										key={match.index}
+										type="button"
+										className={[
+											"story__word",
+											target.joined !== null && "story__word--joined",
+											target.joined !== null &&
+												target.joined === activeJoin &&
+												"story__word--joined-active",
+											narrationClass,
+										]
+											.filter(Boolean)
+											.join(" ")}
+										onClick={(e) => handleWordClick(target, e)}
+										onPointerEnter={(e) => handleWordPointerEnter(target, e)}
+										onPointerLeave={clearWordHover}
+										onFocus={(e) => handleWordFocus(target, e)}
+										onBlur={clearWordHover}
+									>
+										{token}
+									</button>
+								) : (
 									<span key={match.index} className={narrationClass}>
 										{token}
 									</span>
 								);
-							const target = wordTargetAt(token, match.index);
-							return target ? (
-								<button
-									key={match.index}
-									type="button"
-									className={[
-										"story__word",
-										target.joined !== null && "story__word--joined",
-										target.joined !== null &&
-											target.joined === activeJoin &&
-											"story__word--joined-active",
-										narrationClass,
-									]
-										.filter(Boolean)
-										.join(" ")}
-									onClick={(e) => handleWordClick(target, e)}
-									onPointerEnter={(e) => handleWordPointerEnter(target, e)}
-									onPointerLeave={clearWordHover}
-									onFocus={(e) => handleWordFocus(target, e)}
-									onBlur={clearWordHover}
-								>
-									{token}
-								</button>
-							) : (
-								<span key={match.index} className={narrationClass}>
-									{token}
-								</span>
-							);
-						})}
-					</p>
+							})}
+						</p>
+					</ListeningPassage>
 					<OpeningAudioControl
 						audioUrl={activeAudioUrl}
 						playbackRate={playbackRate}

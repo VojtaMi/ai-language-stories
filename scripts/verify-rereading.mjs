@@ -136,8 +136,21 @@ try {
 	assert.notEqual(await style("color"), defaultColor);
 	await speed.click();
 	await checkRate(0.8);
+	const listening = page.getByLabel("Listen first");
+	await listening.check();
+	assert.equal(await word.count(), 0);
+	await page.evaluate(() => {
+		window.firstAudio = window.recording;
+	});
+	await press("Show text");
+	await word.waitFor();
+	assert.ok(await page.evaluate(() => window.firstAudio === window.recording));
 	await press("Next part");
 	await page.getByText("Part 2 of 2").waitFor();
+	await page.getByRole("button", { name: "Show text" }).waitFor();
+	assert.equal(await page.locator(".story__reading-text").count(), 0);
+	await listening.uncheck();
+	await page.getByRole("button", { name: "hundo", exact: true }).waitFor();
 	await checkRate(0.8);
 	await speed.click();
 	await checkRate(1);
