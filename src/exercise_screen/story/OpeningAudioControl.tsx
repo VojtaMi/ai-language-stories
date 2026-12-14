@@ -237,11 +237,12 @@ export function OpeningAudioControl({
 			{audioUrl && (
 				<select
 					className="story__speed"
+					data-adjusted={playbackRate !== 1}
 					aria-label="Narration speed"
 					value={playbackRate}
 					onChange={(event) => onPlaybackRateChange(Number(event.target.value))}
 				>
-					{[0.6, 0.75, 0.9, 1, 1.25, 1.5].map((rate) => (
+					{[0.5, 0.75, 1, 1.25, 1.5].map((rate) => (
 						<option key={rate} value={rate}>
 							{rate}×
 						</option>

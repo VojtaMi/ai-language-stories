@@ -94,7 +94,36 @@ try {
 	);
 	await press("La kato dormas.");
 	await page.getByText("Part 1 of 2").waitFor();
-	await page.getByLabel("Narration speed").selectOption("0.75");
+	const speed = page.getByLabel("Narration speed");
+	assert.deepEqual(await speed.locator("option").allTextContents(), [
+		"0.5×",
+		"0.75×",
+		"1×",
+		"1.25×",
+		"1.5×",
+	]);
+	assert.ok((await speed.boundingBox()).height >= 44);
+	const style = (property) =>
+		speed.evaluate(
+			(element, property) => getComputedStyle(element)[property],
+			property,
+		);
+	await page.mouse.move(0, 0);
+	assert.equal(await style("appearance"), "none");
+	const defaultColor = await style("color");
+	const idleBackground = await style("backgroundColor");
+	await speed.hover();
+	assert.notEqual(await style("backgroundColor"), idleBackground);
+	await page.mouse.move(0, 0);
+	await speed.focus();
+	await page.keyboard.press("Shift+Tab");
+	await page.keyboard.press("Tab");
+	assert.ok(
+		await speed.evaluate((element) => element.matches(":focus-visible")),
+	);
+	await speed.selectOption("0.75");
+	await speed.blur();
+	assert.notEqual(await style("color"), defaultColor);
 	await page.waitForFunction(() => window.recording.playbackRate === 0.75);
 	await press("Next part");
 	await page.getByText("Part 2 of 2").waitFor();

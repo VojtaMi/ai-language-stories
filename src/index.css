@@ -1103,12 +1103,36 @@ body {
 }
 
 .story__speed {
-	border: 1px solid var(--story-border);
+	appearance: none;
+	flex: none;
+	min-width: 4rem;
+	min-height: 44px;
+	padding: 0 0.4rem;
+	border: 0;
 	border-radius: 8px;
-	padding: 0.45rem;
-	background: var(--story-panel-solid);
-	color: var(--text);
+	background: transparent;
+	color: #a9b4ce;
 	font: inherit;
-	font-size: 0.9rem;
+	font-size: 0.85rem;
+	text-align: center;
 	cursor: pointer;
+}
+
+.story__speed[data-adjusted="true"] {
+	color: #91b6ff;
+}
+
+.story__speed:hover,
+.story__speed:focus-visible {
+	background: rgb(192 202 245 / 12%);
+	color: #edf2ff;
+}
+
+.story__speed:focus-visible {
+	outline: 2px solid var(--accent);
+}
+
+.story__speed option {
+	color: var(--text);
+	background: var(--surface);
 }
