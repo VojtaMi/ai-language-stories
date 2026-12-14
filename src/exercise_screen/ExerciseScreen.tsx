@@ -4,16 +4,13 @@ import {
 	logLearnerWordClick,
 	regenerateWordAudioUrl,
 } from "../ai";
-import type { NarrationSegment } from "../storyAudio";
-import "../gallery/gallery.css";
-import { GalleryModal } from "../gallery/GalleryModal";
 import type { Language } from "../languages";
 import { readSelectedNarrationModel } from "../modelSelection/modelSelectionStore";
 import type { ReadingStoryPart } from "../story";
+import type { NarrationSegment } from "../storyAudio";
 import type { StoryFeedbackRecord } from "../storyFeedback";
 import type { StoryRecapExerciseResult, StoryRecapLesson } from "../storyRecap";
 import { LanguageChatModal } from "./chatbot/LanguageChatModal";
-import { ExerciseControls } from "./controls/ExerciseControls";
 import { ListeningPassage } from "./story/ListeningPassage";
 import { narrationWordAtTime } from "./story/narrationTiming";
 import { OpeningAudioControl } from "./story/OpeningAudioControl";
@@ -148,18 +145,12 @@ export default function ExerciseScreen({
 	onCaptureBotQuestions,
 	onWordLookup,
 }: ExerciseScreenProps) {
-	// Where an open gallery starts: the finished story reviews from the first
-	// picture, while reading it opens on the picture behind the text.
-	const [galleryStart, setGalleryStart] = useState<"first" | "current" | null>(
-		null,
-	);
 	const [chatOpen, setChatOpen] = useState(false);
 	const [tutorQuestion, setTutorQuestion] = useState<{
 		id: number;
 		text: string;
 	} | null>(null);
 	const [popover, setPopover] = useState<WordPopover | null>(null);
-	const [listenFirst, setListenFirst] = useState(false);
 	const [playbackRate, setPlaybackRate] = useState(1);
 	const [wordHint, setWordHint] = useState<WordHint | null>(null);
 	// The split verb under the pointer or keyboard focus.
@@ -498,8 +489,7 @@ export default function ExerciseScreen({
 				>
 					<ListeningPassage
 						progress={readingProgress}
-						listenFirst={listenFirst}
-						onListenFirstChange={setListenFirst}
+						imageUrl={canShowGallery ? currentImageUrl : null}
 						hasNarration={Boolean(
 							activeAudioUrl ||
 								(!reviewing && openingAudioLoading && !openingAudioError),
@@ -627,7 +617,6 @@ export default function ExerciseScreen({
 						feedbackEditable={feedbackEditable}
 						priorFeedback={storyFeedback}
 						canShowGallery={canShowGallery}
-						onOpenGallery={() => setGalleryStart("first")}
 						onSubmitStoryFeedback={onSubmitStoryFeedback}
 						onStoryFeedbackDraftChange={onStoryFeedbackDraftChange}
 					/>
@@ -683,14 +672,11 @@ export default function ExerciseScreen({
 
 			{error && <p className="story__error">{error}</p>}
 
-			<ExerciseControls
-				onBackToMenu={onBackToMenu}
-				onOpenGallery={
-					canShowGallery && phase !== "finished"
-						? () => setGalleryStart("current")
-						: undefined
-				}
-			/>
+			<div className="controls">
+				<button type="button" onClick={onBackToMenu}>
+					← Back to menu
+				</button>
+			</div>
 
 			<LanguageChatModal
 				language={language}
@@ -704,15 +690,6 @@ export default function ExerciseScreen({
 				onCaptureQuestions={onCaptureBotQuestions}
 				pendingQuestion={tutorQuestion}
 			/>
-
-			{galleryStart && canShowGallery && storyId && currentImageUrl && (
-				<GalleryModal
-					storyId={storyId}
-					currentImageUrl={currentImageUrl}
-					startAtCurrent={galleryStart === "current"}
-					onClose={() => setGalleryStart(null)}
-				/>
-			)}
 		</div>
 	);
 }

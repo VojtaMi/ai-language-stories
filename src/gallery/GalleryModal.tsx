@@ -1,102 +1,77 @@
-import { useEffect, useState } from "react";
-import { listStoryImages } from "./galleryApi";
+import { useEffect, useRef, useState } from "react";
+import "./gallery.css";
 
 interface GalleryModalProps {
-	storyId: string;
-	currentImageUrl: string | null;
-	/** Open on `currentImageUrl` rather than the story's first picture. */
-	startAtCurrent: boolean;
+	images: string[];
 	onClose: () => void;
 }
 
-export function GalleryModal({
-	storyId,
-	currentImageUrl,
-	startAtCurrent,
-	onClose,
-}: GalleryModalProps) {
-	const [images, setImages] = useState<string[]>([]);
+export function GalleryModal({ images, onClose }: GalleryModalProps) {
+	const dialog = useRef<HTMLDialogElement>(null);
 	const [index, setIndex] = useState(0);
-
+	const multiple = images.length > 1;
 	useEffect(() => {
-		listStoryImages(storyId)
-			.catch(() => [])
-			.then((urls) => {
-				const all =
-					urls.length > 0 ? urls : currentImageUrl ? [currentImageUrl] : [];
-				setImages(all);
-				// While reading, open on the picture behind the text; otherwise
-				// (e.g. reviewing a finished story) start from the first picture.
-				const path = (url: string) => url.split("?")[0];
-				const current =
-					startAtCurrent && currentImageUrl
-						? all.findIndex((url) => path(url) === path(currentImageUrl))
-						: -1;
-				setIndex(Math.max(current, 0));
-			});
-	}, [storyId, currentImageUrl, startAtCurrent]);
-
-	useEffect(() => {
-		function onKey(e: KeyboardEvent) {
-			if (e.key === "Escape") onClose();
-			if (e.key === "ArrowRight") setIndex((i) => (i + 1) % images.length);
-			if (e.key === "ArrowLeft")
-				setIndex((i) => (i - 1 + images.length) % images.length);
-		}
-		document.addEventListener("keydown", onKey);
-		return () => document.removeEventListener("keydown", onKey);
-	}, [onClose, images.length]);
-
-	if (images.length === 0) return null;
-
-	function prev() {
-		setIndex((i) => (i - 1 + images.length) % images.length);
+		const element = dialog.current;
+		element?.showModal();
+		return () => element?.close();
+	}, []);
+	function move(step: number) {
+		setIndex((i) => (i + step + images.length) % images.length);
 	}
-
-	function next() {
-		setIndex((i) => (i + 1) % images.length);
-	}
-
 	return (
-		<div className="gallery-overlay">
-			<button
-				type="button"
-				className="gallery-backdrop"
-				onClick={onClose}
-				aria-label="Close gallery"
-				tabIndex={-1}
-			/>
-			<div
-				className="gallery-modal"
-				role="dialog"
-				aria-modal="true"
-				aria-label="Image gallery"
-			>
+		<dialog
+			ref={dialog}
+			className="gallery-modal"
+			aria-label={multiple ? "Image gallery" : "Story illustration"}
+			onCancel={onClose}
+			onKeyDown={(event) => {
+				if (event.key === "ArrowRight") move(1);
+				if (event.key === "ArrowLeft") move(-1);
+			}}
+			onClick={(event) => {
+				if (event.target === event.currentTarget) onClose();
+			}}
+		>
+			<div className="gallery-content">
 				<button
 					type="button"
 					className="gallery-close"
 					onClick={onClose}
-					aria-label="Close gallery"
+					aria-label={multiple ? "Close gallery" : "Close illustration"}
 				>
 					✕
 				</button>
 				<img
 					className="gallery-image"
 					src={images[index]}
-					alt={`Story scene ${index + 1} of ${images.length}`}
+					alt={
+						multiple
+							? `Story scene ${index + 1} of ${images.length}`
+							: "Current story scene"
+					}
 				/>
-				<div className="gallery-nav">
-					<button type="button" onClick={prev} aria-label="Previous image">
-						←
-					</button>
-					<span className="gallery-counter">
-						{index + 1} / {images.length}
-					</span>
-					<button type="button" onClick={next} aria-label="Next image">
-						→
-					</button>
-				</div>
+				{multiple && (
+					<div className="gallery-nav">
+						<button
+							type="button"
+							onClick={() => move(-1)}
+							aria-label="Previous image"
+						>
+							←
+						</button>
+						<span className="gallery-counter" aria-live="polite">
+							{index + 1} / {images.length}
+						</span>
+						<button
+							type="button"
+							onClick={() => move(1)}
+							aria-label="Next image"
+						>
+							→
+						</button>
+					</div>
+				)}
 			</div>
-		</div>
+		</dialog>
 	);
 }

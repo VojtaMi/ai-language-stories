@@ -16,8 +16,8 @@ try {
 	});
 	await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
 	const images = [
-		"/api/story-images/practice/1.png",
-		"/api/story-images/practice/2.png",
+		"/api/story-images/practice/section_1.png",
+		"/api/story-images/practice/section_2.png",
 	];
 	await page.route("**/api/gallery/practice", (route) =>
 		route.fulfill({ json: images }),
@@ -25,7 +25,7 @@ try {
 	await page.route("**/api/story-images/**", (route) =>
 		route.fulfill({
 			contentType: "image/svg+xml",
-			body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="100%" height="100%" fill="tan"/></svg>',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="tan"/></svg>',
 		}),
 	);
 	await page.goto("/favicon.svg");
@@ -138,6 +138,9 @@ try {
 		.getByRole("button", { name: "La kato dormas.", exact: true })
 		.click();
 	await page.getByText("Part 1 of 2").waitFor();
+	await page.getByRole("button", { name: "Listen", exact: true }).click();
+	await page.getByRole("button", { name: "Show text" }).waitFor();
+	assert.equal(await page.locator(".story__illustration").count(), 0);
 	await page.getByRole("button", { name: /Back to menu/ }).click();
 	await page.getByText("Saved stories").waitFor();
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -179,6 +182,8 @@ try {
 	);
 	await press("La kato dormas.");
 	await page.getByText("Part 1 of 2").waitFor();
+	await page.getByRole("button", { name: "Listen", pressed: true }).waitFor();
+	await press("Read");
 	const word = page.getByRole("button", { name: "kato", exact: true });
 	const decoration = () =>
 		word.evaluate((element) => getComputedStyle(element).textDecorationLine);
@@ -221,20 +226,46 @@ try {
 	assert.notEqual(await style("color"), defaultColor);
 	await speed.click();
 	await checkRate(0.8);
-	const listening = page.getByLabel("Listen first");
-	await listening.check();
+	await press("Listen");
+	const illustration = page.locator(".story__illustration img");
+	await page
+		.locator('.story__illustration img[src$="section_1.png"]')
+		.waitFor();
+	assert.equal(await page.locator(".controls button").count(), 1);
+	assert.ok(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	);
+	await press("Enlarge illustration");
+	await page.getByRole("dialog", { name: "Story illustration" }).waitFor();
+	assert.equal(await page.locator(".gallery-nav").count(), 0);
+	assert.equal(
+		await page.locator(".gallery-image").getAttribute("src"),
+		images[0],
+	);
+	await page.keyboard.press("Escape");
+	await page.getByRole("dialog").waitFor({ state: "detached" });
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await press("Enlarge illustration");
+	await press("Close illustration");
+	await page.setViewportSize({ width: 375, height: 760 });
 	assert.equal(await word.count(), 0);
 	await page.evaluate(() => {
 		window.firstAudio = window.recording;
 	});
 	await press("Show text");
 	await word.waitFor();
+	await press("Hide text");
+	await illustration.waitFor();
+	await press("Show text");
 	assert.ok(await page.evaluate(() => window.firstAudio === window.recording));
 	await press("Next part");
 	await page.getByText("Part 2 of 2").waitFor();
 	await page.getByRole("button", { name: "Show text" }).waitFor();
 	assert.equal(await page.locator(".story__reading-text").count(), 0);
-	await listening.uncheck();
+	assert.equal(await illustration.getAttribute("src"), images[1]);
+	await press("Read");
 	await page.getByRole("button", { name: "hundo", exact: true }).waitFor();
 	await checkRate(0.8);
 	await speed.click();
@@ -255,6 +286,10 @@ try {
 	assert.equal(await page.locator(".gallery-btn").count(), 0);
 	assert.equal(await page.getByText("Review gallery").count(), 0);
 	await press("Open gallery, 2 images");
+	await page.getByAltText("Story scene 1 of 2").waitFor();
+	await page.keyboard.press("ArrowRight");
+	await page.getByAltText("Story scene 2 of 2").waitFor();
+	await press("Previous image");
 	await page.getByAltText("Story scene 1 of 2").waitFor();
 	await press("Next image");
 	await page.getByAltText("Story scene 2 of 2").waitFor();

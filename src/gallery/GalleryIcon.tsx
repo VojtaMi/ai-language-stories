@@ -1,20 +1,3 @@
-interface GalleryButtonProps {
-	onClick: () => void;
-}
-
-export function GalleryButton({ onClick }: GalleryButtonProps) {
-	return (
-		<button
-			type="button"
-			className="gallery-btn"
-			onClick={onClick}
-			title="Image gallery"
-		>
-			<GalleryIcon />
-		</button>
-	);
-}
-
 export function GalleryIcon() {
 	return (
 		<svg

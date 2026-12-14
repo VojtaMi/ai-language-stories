@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { GalleryIcon } from "../../gallery/GalleryButton";
+import { GalleryIcon } from "../../gallery/GalleryIcon";
+import { GalleryModal } from "../../gallery/GalleryModal";
 import { listStoryImages } from "../../gallery/galleryApi";
 import type { StoryFeedbackRecord } from "../../storyFeedback";
 import { StoryFeedbackForm } from "./StoryFeedbackForm";
@@ -16,7 +17,7 @@ interface StoryCompletionViewProps extends WordReviewProps {
 	/** The prior feedback shown read-only when a finished save is reopened. */
 	priorFeedback: string | null;
 	canShowGallery: boolean;
-	onOpenGallery: () => void;
+
 	onSubmitStoryFeedback: (record: StoryFeedbackRecord) => void;
 	onStoryFeedbackDraftChange: (record: StoryFeedbackRecord) => void;
 }
@@ -31,10 +32,11 @@ export function StoryCompletionView({
 	feedbackEditable,
 	priorFeedback,
 	canShowGallery,
-	onOpenGallery,
+
 	onSubmitStoryFeedback,
 	onStoryFeedbackDraftChange,
 }: StoryCompletionViewProps) {
+	const [galleryOpen, setGalleryOpen] = useState(false);
 	const [images, setImages] = useState<string[]>([]);
 	useEffect(() => {
 		let cancelled = false;
@@ -71,7 +73,7 @@ export function StoryCompletionView({
 				<button
 					type="button"
 					className="story-completion__preview"
-					onClick={onOpenGallery}
+					onClick={() => setGalleryOpen(true)}
 					aria-label={
 						images.length ? `Open gallery, ${imageCount}` : "Open gallery"
 					}
@@ -84,6 +86,12 @@ export function StoryCompletionView({
 				</button>
 			)}
 
+			{galleryOpen && firstImageUrl && (
+				<GalleryModal
+					images={images.length ? images : [firstImageUrl]}
+					onClose={() => setGalleryOpen(false)}
+				/>
+			)}
 			<WordReview key={storyId} reviewCards={reviewCards} lang={lang} />
 			{feedbackEditable ? (
 				<>
