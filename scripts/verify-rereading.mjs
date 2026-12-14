@@ -95,6 +95,14 @@ try {
 	});
 	await page.goto("/esperanto");
 	await page.getByText("Continue · Part 2 of 2").waitFor();
+	await page.getByText("1 story finished · 6 words in total").waitFor();
+	await page.setViewportSize({ width: 1280, height: 800 });
+	assert.ok(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	);
+	await page.setViewportSize({ width: 375, height: 760 });
 	const finished = page
 		.locator(".saved-story")
 		.filter({ hasText: "Du bestoj" });

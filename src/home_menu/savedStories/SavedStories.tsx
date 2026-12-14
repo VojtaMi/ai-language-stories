@@ -17,9 +17,25 @@ export function SavedStories({
 	onResume,
 	onDelete,
 }: SavedStoriesProps) {
+	const finished = savedStories.filter(
+		(story) => story.wordCount !== undefined,
+	);
+	const words = finished.reduce(
+		(sum, story) => sum + (story.wordCount ?? 0),
+		0,
+	);
 	return (
 		<section className="saved-stories" aria-labelledby="saved-stories-title">
-			<h2 id="saved-stories-title">Saved stories</h2>
+			<div className="saved-stories__heading">
+				<h2 id="saved-stories-title">Saved stories</h2>
+				{finished.length > 0 && (
+					<p>
+						{finished.length} {finished.length === 1 ? "story" : "stories"}{" "}
+						finished · {words.toLocaleString()} {words === 1 ? "word" : "words"}{" "}
+						in total
+					</p>
+				)}
+			</div>
 			{savesError && <p className="story__error">{savesError}</p>}
 			{savedStories.length === 0 ? (
 				<p className="saved-stories__empty">

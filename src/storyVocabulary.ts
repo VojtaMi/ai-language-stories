@@ -1,6 +1,6 @@
 import type { LanguageId } from "./languages";
 
-const STORY_WORD_PATTERN = /\p{L}+(?:[-’']\p{L}+)*/gu;
+export const STORY_WORD_PATTERN = /\p{L}+(?:[-’']\p{L}+)*/gu;
 
 /** Returns unique normalized words, excluding known proper names. */
 export function storyWords(
