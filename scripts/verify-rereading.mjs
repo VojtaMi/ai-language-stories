@@ -125,7 +125,7 @@ try {
 	});
 	await page.goto("/esperanto");
 	await page.getByText("Continue · Part 2 of 2").waitFor();
-	await page.getByText("2 stories finished · 22 words in total").waitFor();
+	await page.getByText("2 stories finished", { exact: true }).waitFor();
 	assert.ok(
 		await page
 			.getByRole("button", { name: "Nefinita", exact: true })

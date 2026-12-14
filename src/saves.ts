@@ -46,7 +46,6 @@ export interface SavedStorySummary {
 	coverUrl?: string;
 	readingPartIndex?: number;
 	totalParts?: number;
-	wordCount?: number;
 	phase: StoryPhase;
 	/** Whether this save is a reading story (has a whole story to cursor into). */
 	isReadingStory: boolean;

@@ -1,7 +1,6 @@
 import type { LanguageId } from "../languages";
 import type { SavedStory, SavedStorySummary } from "../saves";
 import { isSupportedReadingStory } from "../story";
-import { STORY_WORD_PATTERN } from "../storyVocabulary";
 import { restoredStoryPhase } from "./restoredPhase";
 
 const DATABASE_NAME = "language-story-reader";
@@ -67,7 +66,6 @@ async function withStore<T>(
 }
 
 function summary(story: SavedStory): SavedStorySummary {
-	const phase = restoredStoryPhase(story);
 	const opening =
 		story.readingStory?.parts?.[0]?.text ??
 		story.segments[0]?.text ??
@@ -86,15 +84,7 @@ function summary(story: SavedStory): SavedStorySummary {
 				: undefined,
 		readingPartIndex: story.readingPartIndex,
 		totalParts: story.readingStory?.parts?.length,
-		wordCount:
-			phase === "finished"
-				? story.segments.reduce(
-						(sum, part) =>
-							sum + (part.text.match(STORY_WORD_PATTERN)?.length ?? 0),
-						0,
-					)
-				: undefined,
-		phase,
+		phase: restoredStoryPhase(story),
 		isReadingStory: Boolean(story.readingStory),
 		isOutdatedReadingStory:
 			Boolean(story.readingStory) &&
