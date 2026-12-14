@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	getWordAudioUrl,
 	logLearnerWordClick,
@@ -457,11 +457,21 @@ export default function ExerciseScreen({
 		}
 	};
 
-	const glossary = {
-		languageId: language.id,
-		nonTranslatableWords,
-		wordTranslations,
-	};
+	const glossary = useMemo(
+		() => ({
+			languageId: language.id,
+			nonTranslatableWords,
+			wordTranslations,
+		}),
+		[language.id, nonTranslatableWords, wordTranslations],
+	);
+	const reviewCards = useMemo(
+		() =>
+			phase === "finished"
+				? reviewWords(readingParts ?? [], storyWordLookups, glossary)
+				: [],
+		[phase, readingParts, storyWordLookups, glossary],
+	);
 	const wordTargetAt = passageLookup(
 		activeText ?? "",
 		readingParts?.find((part) => part.text === activeText)?.occurrenceGlosses,
@@ -608,11 +618,7 @@ export default function ExerciseScreen({
 			{phase === "finished" && (
 				<div ref={completionRef} tabIndex={-1}>
 					<StoryCompletionView
-						reviewCards={reviewWords(
-							readingParts ?? [],
-							storyWordLookups,
-							glossary,
-						)}
+						reviewCards={reviewCards}
 						lang={language.locale}
 						storyId={storyId}
 						currentImageUrl={currentImageUrl}

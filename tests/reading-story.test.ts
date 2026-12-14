@@ -1472,6 +1472,7 @@ console.log(
 		},
 		{ text: "Sie geht.", occurrenceGlosses: [{ start: 0, gloss: "she" }] },
 		{ text: "Sie kommen." },
+		{ text: "Sie liest.", occurrenceGlosses: [{ start: 0, gloss: "she" }] },
 	];
 	const glossary = {
 		languageId: "german" as const,
@@ -1486,20 +1487,31 @@ console.log(
 			glossary,
 		),
 		[
-			{
-				part: 1,
-				text: parts[0].text,
-				offset: 4,
-				partner: 10,
-				translation: "aufstehen — gets up",
-			},
-			{
-				part: 2,
-				text: parts[1].text,
-				offset: 0,
-				partner: undefined,
-				translation: "she",
-			},
+			[
+				{
+					part: 1,
+					text: parts[0].text,
+					offset: 4,
+					partner: 10,
+					translation: "aufstehen — gets up",
+				},
+			],
+			[
+				{
+					part: 2,
+					text: parts[1].text,
+					offset: 0,
+					partner: undefined,
+					translation: "she",
+				},
+				{
+					part: 4,
+					text: parts[3].text,
+					offset: 0,
+					partner: undefined,
+					translation: "she",
+				},
+			],
 		],
 	);
 }

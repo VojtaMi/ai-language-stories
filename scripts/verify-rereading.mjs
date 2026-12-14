@@ -34,7 +34,10 @@ try {
 		const { readingImageParts } = await import(
 			"/src/reading_story/visualPlan.ts"
 		);
-		const parts = [{ text: "La kato dormas." }, { text: "La hundo kuras." }];
+		const parts = [
+			{ text: "La kato dormas." },
+			{ text: "La hundo vidas la katon. La kato dormas." },
+		];
 		const title = "Du bestoj";
 		const saved = await localStoryStore.save({
 			id: "practice",
@@ -95,7 +98,7 @@ try {
 	});
 	await page.goto("/esperanto");
 	await page.getByText("Continue · Part 2 of 2").waitFor();
-	await page.getByText("1 story finished · 6 words in total").waitFor();
+	await page.getByText("1 story finished · 11 words in total").waitFor();
 	await page.setViewportSize({ width: 1280, height: 800 });
 	assert.ok(
 		await page.evaluate(
@@ -226,6 +229,10 @@ try {
 	await press("Show meaning");
 	await press("Got it");
 	assert.equal(await highlight.innerText(), "kato");
+	await page.getByText("Part 2 · 1 left").waitFor();
+	await press("Show meaning");
+	await press("Again");
+	await page.getByText("Part 1 · 1 left").waitFor();
 	await press("Show meaning");
 	await press("Got it");
 	await page.getByText("All words reviewed.").waitFor();

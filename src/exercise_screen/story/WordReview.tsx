@@ -10,15 +10,18 @@ export function WordReview({ reviewCards, lang }: WordReviewProps) {
 	const [queue, setQueue] = useState<typeof reviewCards | null>(null);
 	const [revealed, setRevealed] = useState(false);
 	if (!reviewCards.length) return null;
-	const card = queue?.[0];
+	const passages = queue?.[0];
+	const card = passages?.[0];
 	function advance(again: boolean) {
-		if (!queue || !card) return;
-		setQueue(again ? [...queue.slice(1), card] : queue.slice(1));
+		if (!queue || !passages || !card) return;
+		const rest = queue.slice(1);
+		if (again) rest.push([...passages.slice(1), card]);
+		setQueue(rest);
 		setRevealed(false);
 	}
 	return (
 		<div className="word-review" aria-live="polite">
-			{!card ? (
+			{!queue || !card ? (
 				<>
 					{queue && <p>All words reviewed.</p>}
 					<button

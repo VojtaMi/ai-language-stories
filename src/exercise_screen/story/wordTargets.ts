@@ -82,22 +82,39 @@ export function passageLookup(
 	};
 }
 
+interface ReviewPassage {
+	part: number;
+	text: string;
+	offset: number;
+	partner: number | undefined;
+	translation: string;
+}
+
+/** One group per lookup. Only rotate between passages with the same gloss. */
 export function reviewWords(
 	parts: ReadingStoryPart[],
 	lookups: string[],
 	glossary: Glossary,
 ) {
 	const wanted = new Set(lookups);
-	const cards = [];
+	const groups = new Map<string, ReviewPassage[]>();
 	for (const [index, part] of parts.entries()) {
 		if (!wanted.size) break;
 		const lookup = passageLookup(part.text, part.occurrenceGlosses, glossary);
 		for (const match of part.text.matchAll(WORD_PATTERN)) {
 			if (!/\p{L}/u.test(match[1])) continue;
 			const target = lookup(match[1], match.index);
-			if (!target || target.isName || !wanted.delete(target.word.toLowerCase()))
+			if (!target || target.isName) continue;
+			const key = target.word.toLowerCase();
+			if (!wanted.has(key)) continue;
+			const passages = groups.get(key) ?? [];
+			if (
+				passages.length &&
+				(passages[0].translation !== target.translation ||
+					passages[passages.length - 1].part === index + 1)
+			)
 				continue;
-			cards.push({
+			passages.push({
 				part: index + 1,
 				text: part.text,
 				offset: match.index,
@@ -105,7 +122,8 @@ export function reviewWords(
 					?.partnerStart,
 				translation: target.translation,
 			});
+			groups.set(key, passages);
 		}
 	}
-	return cards;
+	return [...groups.values()];
 }
