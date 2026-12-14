@@ -35,11 +35,9 @@ export function ListeningPassage({
 					<button
 						type="button"
 						className="story__text-toggle"
-						aria-pressed={showText}
-						title={showText ? "Hide text" : "Show text"}
 						onClick={toggleText}
 					>
-						Text
+						{showText ? "Hide text" : "Show text"}
 					</button>
 				)}
 			</div>

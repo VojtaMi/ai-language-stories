@@ -637,10 +637,6 @@ body {
 	font-size: 0.9rem;
 	cursor: pointer;
 }
-.story__text-toggle[aria-pressed="false"] {
-	color: #b5c2e0;
-	text-decoration: line-through;
-}
 .story__text-toggle:is(:hover, :focus-visible) {
 	color: #edf2ff;
 	background: rgb(192 202 245 / 12%);

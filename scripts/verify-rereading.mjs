@@ -140,17 +140,17 @@ try {
 		.getByRole("button", { name: "La kato dormas.", exact: true })
 		.click();
 	await page.getByText("Part 1 of 2").waitFor();
-	const textToggle = page.getByRole("button", { name: "Text", exact: true });
+	const textToggle = page.getByRole("button", { name: /^(Hide|Show) text$/ });
 	const checkText = async (visible) => {
 		assert.equal(
-			await textToggle.getAttribute("aria-pressed"),
-			String(visible),
+			await textToggle.innerText(),
+			visible ? "Hide text" : "Show text",
 		);
 		assert.equal(
 			await textToggle.evaluate(
 				(element) => getComputedStyle(element).textDecorationLine,
 			),
-			visible ? "none" : "line-through",
+			"none",
 		);
 		assert.equal(
 			await page.locator(".story__reading-text").count(),
