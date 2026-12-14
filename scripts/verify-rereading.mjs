@@ -94,6 +94,14 @@ try {
 	);
 	await press("La kato dormas.");
 	await page.getByText("Part 1 of 2").waitFor();
+	const word = page.getByRole("button", { name: "kato", exact: true });
+	const decoration = () =>
+		word.evaluate((element) => getComputedStyle(element).textDecorationLine);
+	await page.mouse.move(0, 0);
+	assert.equal(await decoration(), "none");
+	await word.hover();
+	assert.equal(await decoration(), "underline");
+	await page.mouse.move(0, 0);
 	const speed = page.getByRole("button", { name: /^Narration speed/ });
 	const checkRate = async (rate) => {
 		assert.equal(await speed.innerText(), `${rate}×`);

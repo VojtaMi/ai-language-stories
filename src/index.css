@@ -573,7 +573,14 @@ body {
 	backdrop-filter: blur(14px) saturate(125%);
 }
 
+.segment,
+.story__reading-text {
+	font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+	overflow-wrap: anywhere;
+}
+
 .segment {
+	font-size: 1.1rem;
 	margin: 0;
 	padding: 0.85rem calc(1.15rem + 1px) 0.85rem calc(1.15rem - 2px);
 	border-radius: 10px;
@@ -585,7 +592,12 @@ body {
 
 .segment--ai {
 	background: var(--story-panel);
-	border-left: 3px solid var(--accent);
+	color: #bac4df;
+	border-left: 3px solid var(--story-border);
+}
+
+.segment--ai:has(.segment__select:is(:hover, :focus-visible)) {
+	border-color: var(--accent);
 }
 
 .segment--user {
@@ -619,8 +631,8 @@ body {
 
 .story__reading-text {
 	margin: 0;
-	line-height: 1.75;
-	font-size: 1.2rem;
+	line-height: 1.65;
+	font-size: clamp(1.3rem, 2.4vw, 1.5rem);
 	white-space: pre-wrap;
 	color: var(--text);
 }
@@ -658,9 +670,9 @@ body {
 .story__word {
 	position: relative;
 	cursor: help;
-	text-decoration-line: underline;
-	text-decoration-style: dotted;
-	text-decoration-color: var(--muted);
+	max-width: 100%;
+	overflow-wrap: anywhere;
+	text-underline-offset: 0.18em;
 	background: none;
 	border: none;
 	padding: 0;
@@ -668,21 +680,24 @@ body {
 	color: inherit;
 }
 
+.story__word:is(:hover, :focus-visible, :active) {
+	text-decoration: underline dotted currentColor;
+}
+
 /* Both halves of a split verb (steht … auf) light up together. */
 .story__word--joined-active {
-	text-decoration-style: solid;
-	text-decoration-color: var(--accent);
+	text-decoration: underline solid var(--accent);
 	background: rgba(122, 162, 247, 0.18);
 	border-radius: 3px;
 }
 
 .story__narration-token {
-	color: #6f91c7;
+	color: #92acda;
 	transition: color 180ms ease;
 }
 
 .story__narration-token--read {
-	color: var(--text);
+	color: #edf1ff;
 }
 
 @media (prefers-reduced-motion: reduce) {
