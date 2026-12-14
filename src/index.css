@@ -626,6 +626,8 @@ body {
 }
 
 .story__reading-actions {
+	flex-wrap: wrap;
+	gap: 0.5rem;
 	display: flex;
 	justify-content: flex-end;
 	margin-top: 1rem;
@@ -643,6 +645,12 @@ body {
 	transition:
 		filter 0.15s ease,
 		transform 0.15s ease;
+}
+
+.story__reading-previous {
+	margin-right: auto;
+	background: transparent;
+	color: var(--text);
 }
 
 .story__reading-next:hover:not(:disabled) {

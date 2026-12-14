@@ -255,6 +255,18 @@ export default function ExerciseScreen({
 						)
 					: null
 			: null;
+	const readingRef = useRef<HTMLDivElement>(null);
+	const completionRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		if (
+			selectedPart?.storyId !== storyId ||
+			selectedPart?.target !== currentTarget
+		)
+			return;
+		const panel = readingRef.current ?? completionRef.current;
+		panel?.focus({ preventScroll: true });
+		panel?.scrollIntoView({ block: "center" });
+	}, [selectedPart, storyId, currentTarget]);
 	const selectPart = (index: number) => {
 		setPopover(null);
 		setSelectedPart({ storyId, target: currentTarget, index });
@@ -520,7 +532,12 @@ export default function ExerciseScreen({
 			/>
 
 			{canSelectParts && activeText && (phase === "reading" || reviewing) && (
-				<div className="story__reading" key={selectedIndex}>
+				<div
+					ref={readingRef}
+					tabIndex={-1}
+					className="story__reading"
+					key={selectedIndex}
+				>
 					<div className="story__reading-header">
 						{readingProgress && (
 							<p className="story__reading-progress">{readingProgress}</p>
@@ -581,6 +598,28 @@ export default function ExerciseScreen({
 						hasError={!reviewing && openingAudioError}
 						onRetry={reviewing ? undefined : onRetryOpeningAudio}
 					/>
+					{phase === "finished" && reviewing && (
+						<div className="story__reading-actions">
+							{selectedIndex > 0 && (
+								<button
+									type="button"
+									className="story__reading-next story__reading-previous"
+									onClick={() => selectPart(selectedIndex - 1)}
+								>
+									Previous part
+								</button>
+							)}
+							<button
+								type="button"
+								className="story__reading-next"
+								onClick={() => selectPart(selectedIndex + 1)}
+							>
+								{selectedIndex + 1 === segments.length
+									? "Back to summary"
+									: "Next part"}
+							</button>
+						</div>
+					)}
 					{phase === "reading" && (
 						<div className="story__reading-actions">
 							<button
@@ -623,18 +662,21 @@ export default function ExerciseScreen({
 			)}
 
 			{phase === "finished" && (
-				<StoryCompletionView
-					storyId={storyId}
-					currentImageUrl={currentImageUrl}
-					readingTotalParts={readingTotalParts}
-					storyFeedbackSubmittedAt={storyFeedbackSubmittedAt}
-					feedbackEditable={feedbackEditable}
-					priorFeedback={storyFeedback}
-					canShowGallery={canShowGallery}
-					onOpenGallery={() => setGalleryStart("first")}
-					onSubmitStoryFeedback={onSubmitStoryFeedback}
-					onStoryFeedbackDraftChange={onStoryFeedbackDraftChange}
-				/>
+				<div ref={completionRef} tabIndex={-1}>
+					<StoryCompletionView
+						onReread={segments.length ? () => selectPart(0) : undefined}
+						storyId={storyId}
+						currentImageUrl={currentImageUrl}
+						readingTotalParts={readingTotalParts}
+						storyFeedbackSubmittedAt={storyFeedbackSubmittedAt}
+						feedbackEditable={feedbackEditable}
+						priorFeedback={storyFeedback}
+						canShowGallery={canShowGallery}
+						onOpenGallery={() => setGalleryStart("first")}
+						onSubmitStoryFeedback={onSubmitStoryFeedback}
+						onStoryFeedbackDraftChange={onStoryFeedbackDraftChange}
+					/>{" "}
+				</div>
 			)}
 
 			{phase === "loading" && <StoryLoading />}

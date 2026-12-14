@@ -71,10 +71,14 @@ try {
 	});
 	await page.goto("/esperanto/story/practice");
 	await page.getByText("Congratulations").waitFor();
-	await page.locator(".segment__select").first().click();
+	const press = async (name) =>
+		page.getByRole("button", { name, exact: true }).click();
+	await press("Read again");
+	await page.getByText("Part 1 of 2").waitFor();
 	await page.getByLabel("Narration speed").selectOption("0.75");
 	await page.waitForFunction(() => window.recording.playbackRate === 0.75);
-	await page.locator(".segment__select").last().click();
+	await press("Next part");
+	await page.getByText("Part 2 of 2").waitFor();
 	await page.waitForFunction(() => window.recording.playbackRate === 0.75);
 	assert.equal(await page.getByLabel("Narration speed").inputValue(), "0.75");
 	assert.ok(
@@ -82,6 +86,10 @@ try {
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	);
+	await press("Previous part");
+	await page.locator(".segment__select").last().click();
+	await press("Back to summary");
+	assert.equal(await page.locator(".story__reading").count(), 0);
 	assert.deepEqual(errors, []);
 	console.log("Rereading passed");
 } finally {
