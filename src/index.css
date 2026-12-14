@@ -1101,3 +1101,14 @@ body {
 	outline: 2px solid #8caeff;
 	outline-offset: 5px;
 }
+
+.story__speed {
+	border: 1px solid var(--story-border);
+	border-radius: 8px;
+	padding: 0.45rem;
+	background: var(--story-panel-solid);
+	color: var(--text);
+	font: inherit;
+	font-size: 0.9rem;
+	cursor: pointer;
+}

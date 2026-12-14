@@ -3,10 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type OpeningAudioStatus = "idle" | "loading" | "playing" | "blocked" | "error";
 
 const BUTTON_LABEL: Record<OpeningAudioStatus, string> = {
-	idle: "Play opening narration",
-	loading: "Loading opening narration",
-	playing: "Pause opening narration",
-	blocked: "Play opening narration",
+	idle: "Play narration",
+	loading: "Loading narration",
+	playing: "Pause narration",
+	blocked: "Play narration",
 	error: "Narration failed - click to retry",
 };
 
@@ -23,6 +23,8 @@ const RESUME_REWIND_SECONDS = 1;
 
 interface OpeningAudioControlProps {
 	audioUrl: string | null;
+	playbackRate: number;
+	onPlaybackRateChange: (rate: number) => void;
 	/** Pauses narration while true and resumes it afterwards if it was playing. */
 	interrupted?: boolean;
 	isLoading?: boolean;
@@ -33,6 +35,8 @@ interface OpeningAudioControlProps {
 
 export function OpeningAudioControl({
 	audioUrl,
+	playbackRate,
+	onPlaybackRateChange,
 	interrupted = false,
 	isLoading = false,
 	hasError = false,
@@ -101,6 +105,11 @@ export function OpeningAudioControl({
 			audioRef.current = null;
 		};
 	}, [audioUrl]);
+
+	useEffect(() => {
+		const audio = audioRef.current;
+		if (audioUrl && audio) audio.playbackRate = playbackRate;
+	}, [audioUrl, playbackRate]);
 
 	useEffect(() => {
 		const audio = audioRef.current;
@@ -204,7 +213,7 @@ export function OpeningAudioControl({
 				title={BUTTON_LABEL[displayStatus]}
 				disabled={displayStatus === "loading"}
 				onClick={() => {
-					if (displayStatus === "error") onRetry?.();
+					if (!audioUrl && displayStatus === "error") onRetry?.();
 					else void toggle();
 				}}
 			>
@@ -225,6 +234,20 @@ export function OpeningAudioControl({
 				onKeyUp={commitSeek}
 				style={{ "--progress": `${progress}%` } as React.CSSProperties}
 			/>
+			{audioUrl && (
+				<select
+					className="story__speed"
+					aria-label="Narration speed"
+					value={playbackRate}
+					onChange={(event) => onPlaybackRateChange(Number(event.target.value))}
+				>
+					{[0.6, 0.75, 0.9, 1, 1.25, 1.5].map((rate) => (
+						<option key={rate} value={rate}>
+							{rate}×
+						</option>
+					))}
+				</select>
+			)}
 		</div>
 	);
 }

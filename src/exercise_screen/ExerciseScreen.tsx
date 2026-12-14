@@ -186,6 +186,7 @@ export default function ExerciseScreen({
 		text: string;
 	} | null>(null);
 	const [popover, setPopover] = useState<WordPopover | null>(null);
+	const [playbackRate, setPlaybackRate] = useState(1);
 	const [wordHint, setWordHint] = useState<WordHint | null>(null);
 	// The split verb under the pointer or keyboard focus.
 	const [hoveredJoin, setHoveredJoin] = useState<number | null>(null);
@@ -572,6 +573,8 @@ export default function ExerciseScreen({
 					</p>
 					<OpeningAudioControl
 						audioUrl={activeAudioUrl}
+						playbackRate={playbackRate}
+						onPlaybackRateChange={setPlaybackRate}
 						interrupted={popover !== null}
 						onPositionChange={updateNarrationPosition}
 						isLoading={!reviewing && openingAudioLoading}
