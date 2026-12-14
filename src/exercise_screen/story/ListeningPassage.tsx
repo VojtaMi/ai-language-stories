@@ -17,19 +17,14 @@ export function ListeningPassage({
 	hasNarration,
 	children,
 }: ListeningPassageProps) {
-	const [listen, setListen] = useState(
-		() => localStorage.getItem(MODE_KEY) === "listen",
+	const [showText, setShowText] = useState(
+		() => localStorage.getItem(MODE_KEY) !== "listen",
 	);
-	const [revealed, setRevealed] = useState(false);
 	const [expanded, setExpanded] = useState(false);
 	const [failedUrl, setFailedUrl] = useState<string | null>(null);
-	const listening = hasNarration && listen;
-	const illustrated = imageUrl && imageUrl !== failedUrl;
-
-	function selectMode(mode: "read" | "listen") {
-		setListen(mode === "listen");
-		setRevealed(false);
-		localStorage.setItem(MODE_KEY, mode);
+	function toggleText() {
+		setShowText(!showText);
+		localStorage.setItem(MODE_KEY, showText ? "listen" : "read");
 	}
 
 	return (
@@ -37,78 +32,51 @@ export function ListeningPassage({
 			<div className="story__reading-header">
 				{progress && <p className="story__reading-progress">{progress}</p>}
 				{hasNarration && (
-					<fieldset className="story__modes" aria-label="Story mode">
-						<button
-							type="button"
-							aria-pressed={!listen}
-							onClick={() => selectMode("read")}
-						>
-							Read
-						</button>
-						<button
-							type="button"
-							aria-pressed={listen}
-							onClick={() => selectMode("listen")}
-						>
-							Listen
-						</button>
-					</fieldset>
-				)}
-			</div>
-			{listening && !revealed ? (
-				<div className="story__scene">
-					{illustrated && (
-						<button
-							type="button"
-							className="story__illustration"
-							aria-label="Enlarge illustration"
-							onClick={() => setExpanded(true)}
-						>
-							<img
-								key={imageUrl}
-								src={imageUrl}
-								alt=""
-								onError={() => setFailedUrl(imageUrl)}
-							/>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								strokeWidth="2"
-							>
-								<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
-							</svg>
-						</button>
-					)}
 					<button
 						type="button"
-						className="story__reveal"
-						onClick={() => setRevealed(true)}
+						className="story__text-toggle"
+						aria-pressed={showText}
+						title={showText ? "Hide text" : "Show text"}
+						onClick={toggleText}
 					>
-						Show text
+						Text
 					</button>
-					{illustrated && expanded && (
+				)}
+			</div>
+			{!hasNarration || showText ? (
+				children
+			) : imageUrl && imageUrl !== failedUrl ? (
+				<>
+					<button
+						type="button"
+						className="story__illustration"
+						aria-label="Enlarge illustration"
+						onClick={() => setExpanded(true)}
+					>
+						<img
+							key={imageUrl}
+							src={imageUrl}
+							alt=""
+							onError={() => setFailedUrl(imageUrl)}
+						/>
+						<svg
+							aria-hidden="true"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							strokeWidth="2"
+						>
+							<path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
+						</svg>
+					</button>
+					{expanded && (
 						<GalleryModal
 							images={[imageUrl]}
 							onClose={() => setExpanded(false)}
 						/>
 					)}
-				</div>
-			) : (
-				<>
-					{children}
-					{listening && (
-						<button
-							type="button"
-							className="story__hide-text"
-							onClick={() => setRevealed(false)}
-						>
-							Hide text
-						</button>
-					)}
 				</>
-			)}
+			) : null}
 		</>
 	);
 }

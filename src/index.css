@@ -625,52 +625,30 @@ body {
 	margin-bottom: 0.75rem;
 }
 
-.story__modes {
-	display: flex;
+.story__text-toggle {
 	margin-left: auto;
-	padding: 3px;
-	border: 1px solid var(--story-border);
-	border-radius: 999px;
-	background: rgb(10 12 18 / 30%);
-}
-.story__modes button,
-.story__hide-text {
-	font: inherit;
-	font-size: 0.85rem;
-	color: #b5c2e0;
+	min-height: 44px;
+	padding: 0 0.8rem;
 	border: 0;
-	background: none;
+	border-radius: 8px;
+	background: transparent;
+	color: #91b6ff;
+	font: inherit;
+	font-size: 0.9rem;
 	cursor: pointer;
-	padding: 0.55rem 0.85rem;
-	border-radius: 999px;
 }
-.story__modes button[aria-pressed="true"] {
-	color: #edf1ff;
-	background: rgb(122 162 247 / 24%);
+.story__text-toggle[aria-pressed="false"] {
+	color: #b5c2e0;
+	text-decoration: line-through;
 }
-.story__modes button:hover,
-.story__hide-text:hover {
-	color: white;
-}
-.story__hide-text {
-	display: block;
-	margin: 0.5rem auto 0;
-	text-decoration: underline;
-	text-underline-offset: 0.25em;
-}
-.story__scene {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	place-items: center;
-	min-height: 7rem;
-}
-.story__illustration,
-.story__reveal {
-	grid-area: 1 / 1;
-	border-radius: 10px;
-	color: #fff;
+.story__text-toggle:is(:hover, :focus-visible) {
+	color: #edf2ff;
+	background: rgb(192 202 245 / 12%);
 }
 .story__illustration {
+	margin: 0 auto;
+	border-radius: 10px;
+	color: white;
 	position: relative;
 	display: block;
 	padding: 0;
@@ -695,34 +673,6 @@ body {
 	padding: 0.4rem;
 	border-radius: 8px;
 	background: rgb(12 17 30 / 65%);
-}
-.story__reveal {
-	position: relative;
-	align-self: end;
-	margin-bottom: 0.85rem;
-	border: 1px solid rgb(255 255 255 / 35%);
-	padding: 0.7rem 1rem;
-	font: inherit;
-	font-size: 0.9rem;
-	background: rgb(12 17 30 / 83%);
-	cursor: pointer;
-}
-.story__reveal:only-child {
-	align-self: center;
-	margin: 0;
-}
-.story__reveal:is(:hover, :focus-visible) {
-	background: #12192b;
-	border-color: var(--accent);
-}
-@media (max-width: 380px) {
-	.story__reading-header {
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-	.story__modes button {
-		padding-inline: 0.6rem;
-	}
 }
 .story__reading-progress {
 	margin: 0;
