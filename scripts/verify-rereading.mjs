@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+	ignoreDefaultArgs: ["--hide-scrollbars"],
+});
 try {
 	const page = await browser.newPage({
 		baseURL: process.argv[2] ?? "http://127.0.0.1:5173",
@@ -226,11 +228,25 @@ try {
 	assert.notEqual(await style("color"), defaultColor);
 	await speed.click();
 	await checkRate(0.8);
+	const background = () =>
+		page.locator(".story-background--current").evaluate((element) => {
+			const { backgroundImage, backgroundPosition, backgroundSize, filter } =
+				getComputedStyle(element);
+			return {
+				backgroundImage,
+				backgroundPosition,
+				backgroundSize,
+				filter,
+				bounds: element.getBoundingClientRect().toJSON(),
+			};
+		});
+	const mobileBackground = await background();
 	await press("Listen");
 	const illustration = page.locator(".story__illustration img");
 	await page
 		.locator('.story__illustration img[src$="section_1.png"]')
 		.waitFor();
+	assert.deepEqual(await background(), mobileBackground);
 	assert.equal(await page.locator(".controls button").count(), 1);
 	assert.ok(
 		await page.evaluate(
@@ -249,6 +265,17 @@ try {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await press("Enlarge illustration");
 	await press("Close illustration");
+	await page.setViewportSize({ width: 1280, height: 1800 });
+	const desktopBackground = await background();
+	const spacer = await page.addStyleTag({
+		content: "body::after { content: ''; display:block; height:200vh; }",
+	});
+	assert.deepEqual(await background(), desktopBackground);
+	await spacer.evaluate((element) => element.remove());
+	await press("Read");
+	assert.deepEqual(await background(), desktopBackground);
+	await press("Listen");
+	assert.deepEqual(await background(), desktopBackground);
 	await page.setViewportSize({ width: 375, height: 760 });
 	assert.equal(await word.count(), 0);
 	await page.evaluate(() => {

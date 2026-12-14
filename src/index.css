@@ -64,7 +64,9 @@ body {
 
 .story-background {
 	position: fixed;
-	inset: 0;
+	inset: 0 auto 0 0;
+	/* Keep the same crop when switching modes adds a vertical scrollbar. */
+	width: 100vw;
 	z-index: 0;
 	pointer-events: none;
 	background-image:
@@ -623,9 +625,6 @@ body {
 	margin-bottom: 0.75rem;
 }
 
-.app:has(.story__illustration) .story-background {
-	filter: brightness(0.82);
-}
 .story__modes {
 	display: flex;
 	margin-left: auto;
