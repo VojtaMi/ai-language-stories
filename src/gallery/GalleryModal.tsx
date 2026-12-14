@@ -19,19 +19,21 @@ export function GalleryModal({
 	const [index, setIndex] = useState(0);
 
 	useEffect(() => {
-		listStoryImages(storyId).then((urls) => {
-			const all =
-				urls.length > 0 ? urls : currentImageUrl ? [currentImageUrl] : [];
-			setImages(all);
-			// While reading, open on the picture behind the text; otherwise
-			// (e.g. reviewing a finished story) start from the first picture.
-			const path = (url: string) => url.split("?")[0];
-			const current =
-				startAtCurrent && currentImageUrl
-					? all.findIndex((url) => path(url) === path(currentImageUrl))
-					: -1;
-			setIndex(Math.max(current, 0));
-		});
+		listStoryImages(storyId)
+			.catch(() => [])
+			.then((urls) => {
+				const all =
+					urls.length > 0 ? urls : currentImageUrl ? [currentImageUrl] : [];
+				setImages(all);
+				// While reading, open on the picture behind the text; otherwise
+				// (e.g. reviewing a finished story) start from the first picture.
+				const path = (url: string) => url.split("?")[0];
+				const current =
+					startAtCurrent && currentImageUrl
+						? all.findIndex((url) => path(url) === path(currentImageUrl))
+						: -1;
+				setIndex(Math.max(current, 0));
+			});
 	}, [storyId, currentImageUrl, startAtCurrent]);
 
 	useEffect(() => {

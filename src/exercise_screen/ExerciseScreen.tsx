@@ -671,10 +671,12 @@ export default function ExerciseScreen({
 			{error && <p className="story__error">{error}</p>}
 
 			<ExerciseControls
-				storyId={storyId}
-				currentImageUrl={currentImageUrl}
 				onBackToMenu={onBackToMenu}
-				onOpenGallery={() => setGalleryStart("current")}
+				onOpenGallery={
+					canShowGallery && phase !== "finished"
+						? () => setGalleryStart("current")
+						: undefined
+				}
 			/>
 
 			<LanguageChatModal

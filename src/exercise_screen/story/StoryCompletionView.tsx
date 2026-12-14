@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { GalleryIcon } from "../../gallery/GalleryButton";
 import { listStoryImages } from "../../gallery/galleryApi";
 import type { StoryFeedbackRecord } from "../../storyFeedback";
 import { StoryFeedbackForm } from "./StoryFeedbackForm";
@@ -34,27 +35,28 @@ export function StoryCompletionView({
 	onSubmitStoryFeedback,
 	onStoryFeedbackDraftChange,
 }: StoryCompletionViewProps) {
-	const [firstImageUrl, setFirstImageUrl] = useState<string | null>(null);
-
+	const [images, setImages] = useState<string[]>([]);
 	useEffect(() => {
 		let cancelled = false;
-		setFirstImageUrl(null);
-
+		setImages([]);
 		if (!canShowGallery || !storyId) return;
-
 		listStoryImages(storyId)
 			.then((urls) => {
-				if (!cancelled) setFirstImageUrl(urls[0] ?? currentImageUrl);
+				if (!cancelled) setImages(urls);
 			})
 			.catch(() => {
-				if (!cancelled) setFirstImageUrl(currentImageUrl);
+				/* The current scene still opens the gallery. */
 			});
-
 		return () => {
 			cancelled = true;
 		};
-	}, [canShowGallery, storyId, currentImageUrl]);
-
+	}, [canShowGallery, storyId]);
+	const firstImageUrl = images[0] ?? currentImageUrl;
+	const imageCount = images.length
+		? images.length === 1
+			? "1 image"
+			: `${images.length} images`
+		: "Gallery";
 	return (
 		<div className="story-completion">
 			<p className="story-practice__eyebrow">Story complete</p>
@@ -65,30 +67,24 @@ export function StoryCompletionView({
 					: "You finished the whole story."}
 			</p>
 
-			<div className="story-completion__actions">
-				{canShowGallery && (
-					<button
-						type="button"
-						className="story-practice__choice story-practice__match-item"
-						onClick={onOpenGallery}
-					>
-						Review gallery
-					</button>
-				)}
-			</div>
-
-			<WordReview key={storyId} reviewCards={reviewCards} lang={lang} />
 			{canShowGallery && firstImageUrl && (
 				<button
 					type="button"
 					className="story-completion__preview"
 					onClick={onOpenGallery}
-					aria-label="Review story image gallery"
+					aria-label={
+						images.length ? `Open gallery, ${imageCount}` : "Open gallery"
+					}
 				>
-					<img src={firstImageUrl} alt="First story scene" />
+					<img src={firstImageUrl} alt="" />
+					<span className="story-completion__badge">
+						<GalleryIcon />
+						{imageCount}
+					</span>
 				</button>
 			)}
 
+			<WordReview key={storyId} reviewCards={reviewCards} lang={lang} />
 			{feedbackEditable ? (
 				<>
 					<hr className="story-practice__rule" />

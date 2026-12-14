@@ -15,8 +15,21 @@ try {
 		if (message.type() === "error") errors.push(message.text());
 	});
 	await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
+	const images = [
+		"/api/story-images/practice/1.png",
+		"/api/story-images/practice/2.png",
+	];
+	await page.route("**/api/gallery/practice", (route) =>
+		route.fulfill({ json: images }),
+	);
+	await page.route("**/api/story-images/**", (route) =>
+		route.fulfill({
+			contentType: "image/svg+xml",
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="100%" height="100%" fill="tan"/></svg>',
+		}),
+	);
 	await page.goto("/favicon.svg");
-	await page.evaluate(async () => {
+	await page.evaluate(async (images) => {
 		const { localStoryStore } = await import("/src/storage/storyStore.ts");
 		const { readingImageParts } = await import(
 			"/src/reading_story/visualPlan.ts"
@@ -25,6 +38,8 @@ try {
 		const title = "Du bestoj";
 		await localStoryStore.save({
 			id: "practice",
+			backgroundImageSource: "generated",
+			backgroundImageUrl: images[1],
 			genreId: "esperanto",
 			title,
 			updatedAt: new Date().toISOString(),
@@ -57,7 +72,7 @@ try {
 			wordTranslations: { kato: "cat", hundo: "dog" },
 			storyWordLookups: ["kato", "hundo"],
 		});
-	});
+	}, images);
 	await page.addInitScript(() => {
 		window.Audio = class extends Audio {
 			constructor() {
@@ -98,6 +113,13 @@ try {
 	await page.locator(".segment__select").last().click();
 	await press("Back to summary");
 	assert.equal(await page.locator(".story__reading").count(), 0);
+	assert.equal(await page.locator(".gallery-btn").count(), 0);
+	assert.equal(await page.getByText("Review gallery").count(), 0);
+	await press("Open gallery, 2 images");
+	await page.getByAltText("Story scene 1 of 2").waitFor();
+	await press("Next image");
+	await page.getByAltText("Story scene 2 of 2").waitFor();
+	await page.keyboard.press("Escape");
 	await press("Review 2 words you looked up");
 	const highlight = page.locator(".word-review mark");
 	assert.equal(await highlight.innerText(), "kato");
