@@ -201,6 +201,7 @@ export function OpeningAudioControl({
 
 	if (!audioUrl && displayStatus === "idle") return null;
 
+	const nextRate = playbackRate === 1 ? 0.9 : playbackRate === 0.9 ? 0.8 : 1;
 	const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
 	return (
@@ -235,19 +236,16 @@ export function OpeningAudioControl({
 				style={{ "--progress": `${progress}%` } as React.CSSProperties}
 			/>
 			{audioUrl && (
-				<select
+				<button
+					type="button"
 					className="story__speed"
 					data-adjusted={playbackRate !== 1}
-					aria-label="Narration speed"
-					value={playbackRate}
-					onChange={(event) => onPlaybackRateChange(Number(event.target.value))}
+					aria-label={`Narration speed ${playbackRate}×, change to ${nextRate}×`}
+					title={`Change narration speed to ${nextRate}×`}
+					onClick={() => onPlaybackRateChange(nextRate)}
 				>
-					{[0.5, 0.75, 1, 1.25, 1.5].map((rate) => (
-						<option key={rate} value={rate}>
-							{rate}×
-						</option>
-					))}
-				</select>
+					{playbackRate}×
+				</button>
 			)}
 		</div>
 	);

@@ -94,14 +94,15 @@ try {
 	);
 	await press("La kato dormas.");
 	await page.getByText("Part 1 of 2").waitFor();
-	const speed = page.getByLabel("Narration speed");
-	assert.deepEqual(await speed.locator("option").allTextContents(), [
-		"0.5×",
-		"0.75×",
-		"1×",
-		"1.25×",
-		"1.5×",
-	]);
+	const speed = page.getByRole("button", { name: /^Narration speed/ });
+	const checkRate = async (rate) => {
+		assert.equal(await speed.innerText(), `${rate}×`);
+		await page.waitForFunction(
+			(expected) => window.recording.playbackRate === expected,
+			rate,
+		);
+	};
+	await checkRate(1);
 	assert.ok((await speed.boundingBox()).height >= 44);
 	const style = (property) =>
 		speed.evaluate(
@@ -121,14 +122,17 @@ try {
 	assert.ok(
 		await speed.evaluate((element) => element.matches(":focus-visible")),
 	);
-	await speed.selectOption("0.75");
+	await page.keyboard.press("Space");
+	await checkRate(0.9);
 	await speed.blur();
 	assert.notEqual(await style("color"), defaultColor);
-	await page.waitForFunction(() => window.recording.playbackRate === 0.75);
+	await speed.click();
+	await checkRate(0.8);
 	await press("Next part");
 	await page.getByText("Part 2 of 2").waitFor();
-	await page.waitForFunction(() => window.recording.playbackRate === 0.75);
-	assert.equal(await page.getByLabel("Narration speed").inputValue(), "0.75");
+	await checkRate(0.8);
+	await speed.click();
+	await checkRate(1);
 	assert.ok(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,
