@@ -210,7 +210,13 @@ export function useStorySession({
 	const botQuestionsRef = useRef<string[]>([]);
 	// Words tapped for help while reading. The server keeps the durable lookup
 	// log for the handoff; this copy steers the recap toward those words.
+	const [storyWordLookups, setStoryWordLookups] = useState<string[]>([]);
+	// Saves and recap preparation can run before React renders the latest lookup.
 	const wordLookupsRef = useRef<string[]>([]);
+	const updateWordLookups = useCallback((words: string[]) => {
+		wordLookupsRef.current = words;
+		setStoryWordLookups(words);
+	}, []);
 	// Distinguishes a story that reached "finished" just now, in this session,
 	// from one loaded already finished (rereading an old save). Only the former
 	// should ever finalize: rereading must not re-finalize or re-trigger
@@ -536,7 +542,7 @@ export function useStorySession({
 		readingMediaRef.current.reset();
 		justFinishedReadingRef.current = false;
 		botQuestionsRef.current = [];
-		wordLookupsRef.current = [];
+		updateWordLookups([]);
 		storyRecapResultsRef.current = [];
 		resetStoryFeedback();
 		setGenre(selected);
@@ -653,6 +659,7 @@ export function useStorySession({
 		prepareNextReadingSection,
 		retryReadingPreparationLifecycle,
 		resetStoryFeedback,
+		updateWordLookups,
 	]);
 
 	const requestStoryRecap = useCallback(
@@ -1183,7 +1190,7 @@ export function useStorySession({
 				setStoryRecapLesson(save.storyRecapLesson ?? null);
 				storyRecapResultsRef.current = save.storyRecapResults ?? [];
 				botQuestionsRef.current = save.storyLearnerQuestions ?? [];
-				wordLookupsRef.current = save.storyWordLookups ?? [];
+				updateWordLookups(save.storyWordLookups ?? []);
 				// A reopened save is never a live finish: its feedback form is
 				// read-only, showing only whatever rating was recorded before.
 				loadStoryFeedbackFromSave(
@@ -1257,6 +1264,7 @@ export function useStorySession({
 			prepareNextReadingSection,
 			seedReadingMediaFromHistory,
 			loadStoryFeedbackFromSave,
+			updateWordLookups,
 		],
 	);
 
@@ -1362,16 +1370,19 @@ export function useStorySession({
 	);
 
 	/** Records a tapped word; it rides along with the story's next save. */
-	const captureWordLookup = useCallback((word: string) => {
-		const normalized = word.toLowerCase();
-		const lookups = wordLookupsRef.current;
-		if (
-			lookups.length < MAX_BUFFERED_WORD_LOOKUPS &&
-			!lookups.includes(normalized)
-		) {
-			lookups.push(normalized);
-		}
-	}, []);
+	const captureWordLookup = useCallback(
+		(word: string) => {
+			const normalized = word.toLowerCase();
+			const lookups = wordLookupsRef.current;
+			if (
+				lookups.length < MAX_BUFFERED_WORD_LOOKUPS &&
+				!lookups.includes(normalized)
+			) {
+				updateWordLookups([...lookups, normalized]);
+			}
+		},
+		[updateWordLookups],
+	);
 
 	const handleRegenerateWord = useCallback(
 		async (word: string): Promise<string | null> => {
@@ -1443,5 +1454,6 @@ export function useStorySession({
 		onStoryFeedbackDraftChange: handleStoryFeedbackDraftChange,
 		submitStoryFeedback,
 		wordTranslations,
+		storyWordLookups,
 	};
 }

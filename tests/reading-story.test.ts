@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { narrationWordAtTime } from "../src/exercise_screen/story/narrationTiming.ts";
+import { reviewWords } from "../src/exercise_screen/story/wordTargets.ts";
 import { getLanguage, type Language } from "../src/languages.ts";
 import {
 	DEFAULT_TEXT_MODEL,
@@ -1458,6 +1459,48 @@ console.log(
 	assert.doesNotMatch(esperantoPrompt, /separable verb/);
 	console.log(
 		"checked occurrence glosses: located per part, no-ops and bad output dropped",
+	);
+}
+
+{
+	const parts = [
+		{
+			text: "Mia steht auf.",
+			occurrenceGlosses: [
+				{ start: 4, partnerStart: 10, lemma: "aufstehen", gloss: "gets up" },
+			],
+		},
+		{ text: "Sie geht.", occurrenceGlosses: [{ start: 0, gloss: "she" }] },
+		{ text: "Sie kommen." },
+	];
+	const glossary = {
+		languageId: "german" as const,
+		nonTranslatableWords: ["Mia"],
+		wordTranslations: { mia: "name", sie: "they", auf: "on" },
+	};
+	assert.deepEqual(reviewWords(parts, [], glossary), []);
+	assert.deepEqual(
+		reviewWords(
+			parts,
+			["mia", "aufstehen", "auf", "sie", "sie", "missing"],
+			glossary,
+		),
+		[
+			{
+				part: 1,
+				text: parts[0].text,
+				offset: 4,
+				partner: 10,
+				translation: "aufstehen — gets up",
+			},
+			{
+				part: 2,
+				text: parts[1].text,
+				offset: 0,
+				partner: undefined,
+				translation: "she",
+			},
+		],
 	);
 }
 

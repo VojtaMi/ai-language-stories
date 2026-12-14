@@ -168,6 +168,7 @@ function ReadingApp({
 		submitStoryFeedback,
 		captureBotQuestions,
 		captureWordLookup,
+		storyWordLookups,
 		wordTranslations,
 	} = useStorySession({
 		language,
@@ -305,6 +306,7 @@ function ReadingApp({
 					storyFeedback={storyFeedback}
 					feedbackEditable={feedbackEditable}
 					wordTranslations={wordTranslations}
+					storyWordLookups={storyWordLookups}
 					nonTranslatableWords={nonTranslatableWords}
 					readingParts={readingParts}
 					storyRecapLesson={storyRecapLesson}

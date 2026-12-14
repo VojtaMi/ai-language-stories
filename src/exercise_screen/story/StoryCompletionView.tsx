@@ -3,7 +3,9 @@ import { listStoryImages } from "../../gallery/galleryApi";
 import type { StoryFeedbackRecord } from "../../storyFeedback";
 import { StoryFeedbackForm } from "./StoryFeedbackForm";
 
-interface StoryCompletionViewProps {
+import { WordReview, type WordReviewProps } from "./WordReview";
+
+interface StoryCompletionViewProps extends WordReviewProps {
 	storyId: string | null;
 	currentImageUrl: string | null;
 	readingTotalParts: number | null;
@@ -20,6 +22,8 @@ interface StoryCompletionViewProps {
 }
 
 export function StoryCompletionView({
+	reviewCards,
+	lang,
 	storyId,
 	currentImageUrl,
 	readingTotalParts,
@@ -84,6 +88,7 @@ export function StoryCompletionView({
 				)}
 			</div>
 
+			<WordReview key={storyId} reviewCards={reviewCards} lang={lang} />
 			{canShowGallery && firstImageUrl && (
 				<button
 					type="button"

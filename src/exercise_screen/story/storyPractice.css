@@ -276,3 +276,23 @@
 	outline: none;
 	border-color: var(--story-practice-accent);
 }
+
+.word-review {
+	margin-top: 1.5rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--story-practice-rule);
+	overflow-wrap: anywhere;
+}
+.word-review mark {
+	background: #ffe09a;
+	color: var(--story-practice-ink);
+	border-radius: 3px;
+}
+.word-review__close {
+	background: none;
+	border: none;
+	color: var(--story-practice-soft);
+	text-decoration: underline;
+	cursor: pointer;
+	font: inherit;
+}

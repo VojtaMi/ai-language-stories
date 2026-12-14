@@ -9,10 +9,9 @@ import "../gallery/gallery.css";
 import { GalleryModal } from "../gallery/GalleryModal";
 import type { Language } from "../languages";
 import { readSelectedNarrationModel } from "../modelSelection/modelSelectionStore";
-import type { OccurrenceGloss, ReadingStoryPart } from "../story";
+import type { ReadingStoryPart } from "../story";
 import type { StoryFeedbackRecord } from "../storyFeedback";
 import type { StoryRecapExerciseResult, StoryRecapLesson } from "../storyRecap";
-import { isStoryName } from "../storyVocabulary";
 import { LanguageChatModal } from "./chatbot/LanguageChatModal";
 import { ExerciseControls } from "./controls/ExerciseControls";
 import { narrationWordAtTime } from "./story/narrationTiming";
@@ -21,6 +20,12 @@ import { StoryCompletionView } from "./story/StoryCompletionView";
 import { StoryLoading } from "./story/StoryLoading";
 import { StoryLog } from "./story/StoryLog";
 import { StoryRecapView } from "./story/StoryRecapView";
+import {
+	passageLookup,
+	reviewWords,
+	WORD_PATTERN,
+	type WordTarget,
+} from "./story/wordTargets";
 import "./story/storyPractice.css";
 import type { StoryPhase, StorySegment } from "./types";
 
@@ -34,8 +39,6 @@ function canHover(): boolean {
 	return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
 
-const WORD_PATTERN = /(\p{L}+(?:[-’']\p{L}+)*|[^\p{L}]+)/gu;
-
 /** The sentence of `passage` in which `token` appears, for tutor context. */
 function sentenceContaining(passage: string, token: string): string {
 	const sentences = passage.match(/[^.!?]+[.!?]*["'”»]*/gu) ?? [passage];
@@ -45,44 +48,11 @@ function sentenceContaining(passage: string, token: string): string {
 	);
 }
 
-/** What a tapped or hovered word looks up: one token, or a split verb as a whole. */
-interface WordTarget {
-	/** Lookup, audio, and regeneration key: the token, or a split verb's lemma. */
-	word: string;
-	/** The word exactly as written; `steht … auf` for a split verb. */
-	token: string;
-	/** A single token of `token` that locates its sentence in the passage. */
-	sentenceToken: string;
-	translation: string;
-	isName: boolean;
-	/** The split verb's `verbStart`, so both of its tokens highlight together. */
-	joined: number | null;
-}
-
 interface WordPopover extends WordTarget {
 	/** The passage the word was tapped in. */
 	passage: string;
 	x: number;
 	y: number;
-}
-
-/** Each occurrence gloss under its word's offset, and a split verb's particle's. */
-function occurrenceGlossesByOffset(
-	glosses: OccurrenceGloss[] | undefined,
-): Map<number, OccurrenceGloss> {
-	const byOffset = new Map<number, OccurrenceGloss>();
-	for (const gloss of glosses ?? []) {
-		byOffset.set(gloss.start, gloss);
-		if (gloss.partnerStart !== undefined) {
-			byOffset.set(gloss.partnerStart, gloss);
-		}
-	}
-	return byOffset;
-}
-
-/** The letters-only token at `offset`. */
-function tokenAt(text: string, offset: number): string {
-	return text.slice(offset).match(/^\p{L}+(?:[-’']\p{L}+)*/u)?.[0] ?? "";
 }
 
 /** The translation-only tooltip shown on hover or keyboard focus. */
@@ -117,6 +87,7 @@ interface ExerciseScreenProps {
 	storyFeedbackSubmittedAt: string | null;
 	storyFeedback: string | null;
 	feedbackEditable: boolean;
+	storyWordLookups: string[];
 	wordTranslations: Record<string, string> | null;
 	nonTranslatableWords: string[];
 	/** The story's parts, for the split verbs of the part being read. */
@@ -158,6 +129,7 @@ export default function ExerciseScreen({
 	storyFeedbackSubmittedAt,
 	storyFeedback,
 	feedbackEditable,
+	storyWordLookups,
 	wordTranslations,
 	nonTranslatableWords,
 	readingParts,
@@ -483,43 +455,17 @@ export default function ExerciseScreen({
 		}
 	};
 
-	const activeGlosses = occurrenceGlossesByOffset(
+	const glossary = {
+		languageId: language.id,
+		nonTranslatableWords,
+		wordTranslations,
+	};
+	const wordTargetAt = passageLookup(
+		activeText ?? "",
 		readingParts?.find((part) => part.text === activeText)?.occurrenceGlosses,
+		glossary,
 	);
 	const activeJoin = popover?.joined ?? hoveredJoin;
-
-	/** What the token at `offset` looks up, or null when it has no gloss. */
-	const wordTargetAt = (token: string, offset: number): WordTarget | null => {
-		const isName = isStoryName(token, nonTranslatableWords, language.id);
-		const occurrence = isName ? undefined : activeGlosses.get(offset);
-		if (occurrence?.partnerStart !== undefined && activeText) {
-			const first = tokenAt(activeText, occurrence.start);
-			const token = `${first} … ${tokenAt(activeText, occurrence.partnerStart)}`;
-			return {
-				word: occurrence.lemma ?? token,
-				token,
-				sentenceToken: first,
-				translation: occurrence.lemma
-					? `${occurrence.lemma} — ${occurrence.gloss}`
-					: occurrence.gloss,
-				isName: false,
-				joined: occurrence.start,
-			};
-		}
-		const translation = isName
-			? "(name)"
-			: (occurrence?.gloss ?? wordTranslations?.[token.toLowerCase()]);
-		return translation
-			? {
-					word: token,
-					token,
-					sentenceToken: token,
-					translation,
-					isName,
-					joined: null,
-				}
-			: null;
-	};
 
 	return (
 		<div className="story">
@@ -664,6 +610,12 @@ export default function ExerciseScreen({
 			{phase === "finished" && (
 				<div ref={completionRef} tabIndex={-1}>
 					<StoryCompletionView
+						reviewCards={reviewWords(
+							readingParts ?? [],
+							storyWordLookups,
+							glossary,
+						)}
+						lang={language.locale}
 						onReread={segments.length ? () => selectPart(0) : undefined}
 						storyId={storyId}
 						currentImageUrl={currentImageUrl}

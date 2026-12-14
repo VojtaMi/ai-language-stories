@@ -90,6 +90,22 @@ try {
 	await page.locator(".segment__select").last().click();
 	await press("Back to summary");
 	assert.equal(await page.locator(".story__reading").count(), 0);
+	await press("Review 2 words you looked up");
+	const highlight = page.locator(".word-review mark");
+	assert.equal(await highlight.innerText(), "kato");
+	assert.equal(await page.locator(".word-review strong").count(), 0);
+	await press("Show meaning");
+	await page.getByText("cat", { exact: true }).waitFor();
+	await press("Again");
+	assert.equal(await highlight.innerText(), "hundo");
+	await press("Show meaning");
+	await press("Got it");
+	assert.equal(await highlight.innerText(), "kato");
+	await press("Show meaning");
+	await press("Got it");
+	await page.getByText("All words reviewed.").waitFor();
+	await press("Review 2 words you looked up");
+	await press("Stop review");
 	assert.deepEqual(errors, []);
 	console.log("Rereading passed");
 } finally {
