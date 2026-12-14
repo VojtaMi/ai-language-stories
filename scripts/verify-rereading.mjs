@@ -258,13 +258,21 @@ try {
 				bounds: element.getBoundingClientRect().toJSON(),
 			};
 		});
+	const backgroundBlur = () =>
+		page
+			.locator(".story-background--current")
+			.evaluate(
+				(element) => getComputedStyle(element, "::after").backdropFilter,
+			);
 	const mobileBackground = await background();
+	assert.equal(await backgroundBlur(), "none");
 	await textToggle.click();
 	const illustration = page.locator(".story__illustration img");
 	await page
 		.locator('.story__illustration img[src$="section_1.png"]')
 		.waitFor();
 	assert.deepEqual(await background(), mobileBackground);
+	assert.equal(await backgroundBlur(), "blur(5px)");
 	assert.equal(await page.locator(".controls button").count(), 1);
 	assert.ok(
 		await page.evaluate(
@@ -290,7 +298,9 @@ try {
 	});
 	assert.deepEqual(await background(), desktopBackground);
 	await spacer.evaluate((element) => element.remove());
+	assert.equal(await backgroundBlur(), "blur(5px)");
 	await textToggle.click();
+	assert.equal(await backgroundBlur(), "none");
 	assert.deepEqual(await background(), desktopBackground);
 	await textToggle.click();
 	assert.deepEqual(await background(), desktopBackground);

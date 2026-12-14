@@ -76,6 +76,14 @@ body {
 	background-size: cover;
 }
 
+/* Blur the scene in place without resizing the background image. */
+.app:has(.story__illustration) .story-background::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	backdrop-filter: blur(5px);
+}
+
 .story-background--current {
 	opacity: 1;
 }
