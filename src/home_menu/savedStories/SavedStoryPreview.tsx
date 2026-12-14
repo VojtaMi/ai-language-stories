@@ -33,7 +33,7 @@ export function SavedStoryPreview({
 						type="button"
 						className="saved-story__open"
 						onClick={() => onResume(story.id)}
-						disabled={story.isOutdatedReadingStory}
+						disabled={cannotContinue(story)}
 					>
 						{story.title}
 					</button>
@@ -66,8 +66,12 @@ export function SavedStoryPreview({
 	);
 }
 
+function cannotContinue(story: SavedStorySummary) {
+	return story.phase === "reading" && story.isOutdatedReadingStory;
+}
+
 function storyStatus(story: SavedStorySummary) {
-	if (story.isOutdatedReadingStory) return "Older format · unavailable";
+	if (cannotContinue(story)) return "Older format · cannot continue";
 	if (story.phase === "finished") return "Finished";
 	if (story.phase === "recap" || story.phase === "recap-loading")
 		return "Continue recap";

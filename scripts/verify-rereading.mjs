@@ -84,6 +84,31 @@ try {
 			segments: saved.segments.slice(0, 1),
 			backgroundImageUrl: undefined,
 		});
+		const older = {
+			...saved,
+			readingStory: {
+				...saved.readingStory,
+				visualElements: undefined,
+				imageScenes: undefined,
+				imagePrompts: ["A cat", "A dog"],
+			},
+			backgroundImageUrl: undefined,
+		};
+		await localStoryStore.save({ ...older, id: "old", title: "Malnova" });
+		await localStoryStore.save({
+			...older,
+			id: "old-reading",
+			title: "Nefinita",
+			phase: "reading",
+			currentTarget: parts[1].text,
+			segments: saved.segments.slice(0, 1),
+		});
+		await localStoryStore.save({
+			...older,
+			id: "old-recap",
+			title: "Resumo",
+			phase: "reading",
+		});
 	}, images);
 	await page.addInitScript(() => {
 		window.Audio = class extends Audio {
@@ -98,7 +123,23 @@ try {
 	});
 	await page.goto("/esperanto");
 	await page.getByText("Continue · Part 2 of 2").waitFor();
-	await page.getByText("1 story finished · 11 words in total").waitFor();
+	await page.getByText("2 stories finished · 22 words in total").waitFor();
+	assert.ok(
+		await page
+			.getByRole("button", { name: "Nefinita", exact: true })
+			.isDisabled(),
+	);
+	assert.ok(
+		await page.getByRole("button", { name: "Resumo", exact: true }).isEnabled(),
+	);
+	await page.getByRole("button", { name: "Malnova", exact: true }).click();
+	await page.getByText("Congratulations").waitFor();
+	await page
+		.getByRole("button", { name: "La kato dormas.", exact: true })
+		.click();
+	await page.getByText("Part 1 of 2").waitFor();
+	await page.getByRole("button", { name: /Back to menu/ }).click();
+	await page.getByText("Saved stories").waitFor();
 	await page.setViewportSize({ width: 1280, height: 800 });
 	assert.ok(
 		await page.evaluate(

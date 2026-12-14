@@ -25,6 +25,7 @@ import {
 import { consumePreparedReadingOpening } from "../openings";
 import { readingSectionDialogue } from "../reading_story/dialogue";
 import { loadSavedStory, saveStoryMedia } from "../saves";
+import { restoredStoryPhase } from "../storage/restoredPhase";
 import {
 	isSupportedReadingStory,
 	readingImagePrompt,
@@ -1115,19 +1116,7 @@ export function useStorySession({
 				onSavesError(null);
 				const save = await loadSavedStory(id);
 				const selected = getLanguage(save.genreId);
-				const readingTotalParts = save.readingStory?.parts.length;
-				const restoredPhase: StoryPhase =
-					save.phase === "reading" &&
-					save.currentTarget === null &&
-					readingTotalParts !== undefined &&
-					save.segments.filter((segment) => segment.author === "ai").length >=
-						readingTotalParts
-						? save.storyRecapLesson
-							? "recap"
-							: "recap-loading"
-						: save.phase === "recap-loading" && save.storyRecapLesson
-							? "recap"
-							: save.phase;
+				const restoredPhase = restoredStoryPhase(save);
 				// Reading on needs the story's current format; rereading a finished
 				// or recap-phase save does not, so only this case is refused.
 				if (
