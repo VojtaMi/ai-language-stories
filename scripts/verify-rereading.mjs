@@ -36,7 +36,7 @@ try {
 		);
 		const parts = [{ text: "La kato dormas." }, { text: "La hundo kuras." }];
 		const title = "Du bestoj";
-		await localStoryStore.save({
+		const saved = await localStoryStore.save({
 			id: "practice",
 			backgroundImageSource: "generated",
 			backgroundImageUrl: images[1],
@@ -72,6 +72,15 @@ try {
 			wordTranslations: { kato: "cat", hundo: "dog" },
 			storyWordLookups: ["kato", "hundo"],
 		});
+		await localStoryStore.save({
+			...saved,
+			id: "unfinished",
+			title: "Alia rakonto",
+			phase: "reading",
+			currentTarget: parts[1].text,
+			segments: saved.segments.slice(0, 1),
+			backgroundImageUrl: undefined,
+		});
 	}, images);
 	await page.addInitScript(() => {
 		window.Audio = class extends Audio {
@@ -84,7 +93,31 @@ try {
 			}
 		};
 	});
-	await page.goto("/esperanto/story/practice");
+	await page.goto("/esperanto");
+	await page.getByText("Continue · Part 2 of 2").waitFor();
+	const finished = page
+		.locator(".saved-story")
+		.filter({ hasText: "Du bestoj" });
+	await finished.getByText("Finished").waitFor();
+	assert.equal(
+		await finished.locator(".saved-story__preview").innerText(),
+		"La kato dormas.",
+	);
+	assert.ok(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	);
+	const remove = page.getByRole("button", { name: "Delete Alia rakonto" });
+	page.once("dialog", (dialog) => dialog.dismiss());
+	await remove.click();
+	await remove.waitFor();
+	page.once("dialog", (dialog) => dialog.accept());
+	await remove.click();
+	await remove.waitFor({ state: "detached" });
+	await finished
+		.getByRole("button", { name: "Du bestoj", exact: true })
+		.click();
 	await page.getByText("Congratulations").waitFor();
 	const press = async (name) =>
 		page.getByRole("button", { name, exact: true }).click();

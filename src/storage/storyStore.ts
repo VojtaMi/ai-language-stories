@@ -65,10 +65,10 @@ async function withStore<T>(
 }
 
 function summary(story: SavedStory): SavedStorySummary {
-	const latestText =
+	const opening =
+		story.readingStory?.parts?.[0]?.text ??
+		story.segments[0]?.text ??
 		story.currentTarget ??
-		story.segments[story.segments.length - 1]?.text ??
-		story.messages[story.messages.length - 1]?.content ??
 		"";
 	return {
 		id: story.id,
@@ -76,7 +76,13 @@ function summary(story: SavedStory): SavedStorySummary {
 		title: story.title,
 		createdAt: story.createdAt ?? story.updatedAt,
 		updatedAt: story.updatedAt,
-		preview: latestText.slice(0, 180),
+		preview: opening.slice(0, 180),
+		coverUrl:
+			story.backgroundImageSource === "generated"
+				? story.backgroundImageUrl
+				: undefined,
+		readingPartIndex: story.readingPartIndex,
+		totalParts: story.readingStory?.parts?.length,
 		phase: story.phase,
 		isReadingStory: Boolean(story.readingStory),
 		isOutdatedReadingStory:

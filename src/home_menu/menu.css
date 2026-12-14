@@ -370,24 +370,6 @@
 	color: var(--muted);
 }
 
-.saved-stories__list {
-	display: flex;
-	flex-direction: column;
-	gap: 0.85rem;
-}
-
-.saved-story {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 1rem;
-	align-items: center;
-	padding: 1rem;
-	border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
-	border-radius: 8px;
-	background: rgba(24, 28, 39, 0.72);
-	backdrop-filter: blur(12px) saturate(120%);
-}
-
 @media (max-width: 720px) {
 	.lesson-hero {
 		min-height: clamp(360px, 55vh, 520px);
@@ -401,72 +383,100 @@
 	.lesson-hero__start {
 		width: 100%;
 	}
-
-	.saved-story {
-		grid-template-columns: 1fr;
-	}
-
-	.saved-story__actions {
-		width: 100%;
-	}
-
-	.saved-story__actions button {
-		flex: 1;
-	}
 }
-
+.saved-stories__list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	gap: 1.15rem;
+}
+.saved-story {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid rgb(192 202 245 / 22%);
+	border-radius: 14px;
+	background: rgb(24 28 39 / 86%);
+	backdrop-filter: blur(12px);
+	overflow: hidden;
+	text-shadow: none;
+}
+.saved-story:has(.saved-story__open:enabled:hover) {
+	border-color: var(--accent);
+}
+.saved-story:has(.saved-story__open:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+.saved-story__cover {
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+}
+.saved-story__body {
+	padding: 1.15rem 1.15rem 0;
+	overflow-wrap: anywhere;
+}
+.saved-story__status {
+	margin: 0 0 0.6rem;
+	color: #adc9ff;
+	font:
+		600 0.78rem system-ui,
+		sans-serif;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
 .saved-story h3 {
 	margin: 0;
-	font-size: 1rem;
-	font-weight: 600;
-	color: var(--text);
+	font:
+		bold 1.35rem / 1.2 Georgia,
+		serif;
+	color: #f1f3fc;
 }
-
-.saved-story__meta,
+.saved-story button {
+	background: none;
+	border: none;
+	padding: 0;
+	cursor: pointer;
+	font: inherit;
+	color: inherit;
+	text-align: left;
+}
+.saved-story__open:enabled::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+.saved-story__open:disabled {
+	cursor: default;
+}
 .saved-story__preview {
-	margin: 0.35rem 0 0;
-	color: var(--muted);
-	line-height: 1.5;
-}
-
-.saved-story__meta {
-	font-size: 0.78rem;
-}
-
-.saved-story__preview {
+	margin: 0.5rem 0 0.75rem;
+	font:
+		1.05rem / 1.45 Georgia,
+		serif;
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
 	overflow: hidden;
-	font-size: 0.88rem;
 }
-
-.saved-story__actions {
+.saved-story__footer {
+	margin: auto 1.15rem 0.3rem;
 	display: flex;
-	gap: 0.5rem;
+	align-items: center;
+	justify-content: space-between;
+	border-top: 1px solid rgb(192 202 245 / 16%);
+	color: #aab4cf;
+	font:
+		0.85rem system-ui,
+		sans-serif;
 }
-
-.saved-story__actions button {
-	font: inherit;
-	font-weight: 600;
-	padding: 0.55rem 0.8rem;
-	border: 1px solid var(--accent);
-	border-radius: 8px;
-	background: transparent;
-	color: var(--accent);
-	cursor: pointer;
+.saved-story .saved-story__delete {
+	position: relative;
+	min-height: 44px;
+	min-width: 44px;
+	text-align: right;
 }
-
-.saved-story__actions button:hover {
-	background: rgba(122, 162, 247, 0.12);
-}
-
-.saved-story__actions .saved-story__delete {
-	border-color: var(--incorrect);
+.saved-story__delete:is(:hover, :focus-visible) {
 	color: var(--incorrect);
-}
-
-.saved-story__actions .saved-story__delete:hover {
-	background: var(--incorrect-bg);
 }
