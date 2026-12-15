@@ -19,6 +19,9 @@ try {
 	});
 	const scene = "/api/story-images/mobile/section_1.avif";
 	await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
+	await page.route("**/api/word-audio", (route) =>
+		route.fulfill({ json: { url: "data:audio/wav;base64," } }),
+	);
 	await page.route("**/api/gallery/mobile", (route) =>
 		route.fulfill({ json: [scene] }),
 	);
@@ -75,7 +78,7 @@ try {
 				})),
 			},
 			wordTranslations: {
-				iras: "goes",
+				iras: "goes, walks or travels toward a destination",
 				lago: "lake",
 				domon: "house",
 				amikon: "friend",
@@ -133,6 +136,28 @@ try {
 	}
 	await page.setViewportSize({ width: 390, height: 844 });
 	await shot("reader");
+	for (const word of ["iras", "lago"]) {
+		await button(word).tap();
+		const popover = page.getByRole("status");
+		await popover.waitFor();
+		const box = await popover.boundingBox();
+		assert.ok(
+			box.x >= 0 &&
+				box.x + box.width <= 390 &&
+				box.y > 0 &&
+				box.y + box.height < 844,
+		);
+		assert.ok(
+			(
+				await page
+					.getByRole("button", { name: /Ask Esperanto Bot about/ })
+					.boundingBox()
+			)?.height >= 44,
+		);
+		await shot(`word-${word}`);
+		await page.getByText("Part 1 of 2").tap();
+		await popover.waitFor({ state: "detached" });
+	}
 	await button("Hide text").tap();
 	await illustration.waitFor();
 	await button("Show text").tap();

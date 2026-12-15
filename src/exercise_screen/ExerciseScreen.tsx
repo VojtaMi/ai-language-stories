@@ -51,6 +51,7 @@ interface WordPopover extends WordTarget {
 	passage: string;
 	x: number;
 	y: number;
+	below: boolean;
 }
 
 /** The translation-only tooltip shown on hover or keyboard focus. */
@@ -58,11 +59,18 @@ interface WordHint {
 	translation: string;
 	x: number;
 	y: number;
+	below: boolean;
 }
 
-function wordAnchor(element: HTMLElement): { x: number; y: number } {
+function wordAnchor(element: HTMLElement) {
 	const rect = element.getBoundingClientRect();
-	return { x: rect.left + rect.width / 2, y: rect.top };
+	const phone = window.matchMedia("(max-width: 620px)").matches;
+	const below = phone && rect.top < window.innerHeight / 2;
+	return {
+		x: phone ? window.innerWidth / 2 : rect.left + rect.width / 2,
+		y: below ? rect.bottom : rect.top,
+		below,
+	};
 }
 
 interface ExerciseScreenProps {
@@ -629,6 +637,7 @@ export default function ExerciseScreen({
 				<div
 					role="tooltip"
 					className="story__word-popover story__word-popover--hint"
+					data-below={wordHint.below}
 					style={{ left: wordHint.x, top: wordHint.y }}
 				>
 					{wordHint.translation}
@@ -640,6 +649,7 @@ export default function ExerciseScreen({
 					ref={popoverRef}
 					role="status"
 					className={`story__word-popover${popover.isName ? "" : " story__word-popover--with-actions"}`}
+					data-below={popover.below}
 					style={{ left: popover.x, top: popover.y }}
 				>
 					<span>{popover.translation}</span>

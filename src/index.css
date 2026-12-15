@@ -1110,6 +1110,34 @@ body {
 		line-height: 1.75rem;
 	}
 
+	.story__word-popover {
+		max-width: calc(100vw - 2rem);
+		max-height: 40dvh;
+		overflow: auto;
+		width: max-content;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		border-radius: 10px;
+		padding: 0.35rem 0.6rem;
+		font-size: 1rem;
+		line-height: 1.4;
+		box-shadow: 0 6px 24px #0006;
+	}
+	.story__word-popover[data-below="true"] {
+		transform: translate(-50%, 8px);
+	}
+	.story__word-popover__actions {
+		position: static;
+		padding: 0;
+		border: 0;
+		flex: none;
+	}
+	.story__word-popover__actions button {
+		min-height: 44px;
+		min-width: 44px;
+		font-size: 1rem;
+		color: var(--accent);
+	}
 	.controls {
 		align-items: stretch;
 	}
