@@ -105,7 +105,7 @@ Story:
 - Treat storyPlot as the complete causal throughline. Preserve its characters, established causes, actions, resolution, and ending.
 - Apply the explicit preferences in the authoring data as tone and audience constraints. Do not assume an adult or child audience unless those preferences state one.
 - Expand its language and concrete scene detail, but do not replace its premise or invent another problem, mechanism, character, important object, or solution.
-- When a character first appears, say who they are in a few words, such as their role, their relation to another character, or what kind of animal they are, unless the plot keeps it secret on purpose. A reader, and the illustrator, sees only the prose.
+- Introduce characters through what they want or do. Give a role, relationship, or species when it helps the reader understand the scene. Leave purely descriptive facts such as a person's age or gender in cast.
 - Keep locations, movements, time, and object ownership explicit and consistent. Establish anything important before it affects the solution.
 - Every sentence must advance the action, clarify the situation, or pay off an earlier setup.
 - Apply lengthGuidance. Do not create sections, numbered moments, image instructions, visual metadata, a summary, or commentary.
