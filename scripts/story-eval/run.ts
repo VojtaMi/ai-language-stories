@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import OpenAI from "openai";
 import { getLanguage } from "../../src/languages.ts";
@@ -12,13 +12,16 @@ import {
 	simulateChain,
 } from "../simulate-reading-story-chain.ts";
 import { cases, type StoryCase } from "./cases.ts";
+import { report } from "./report.ts";
 import { checkChain, type Result, runPath } from "./results.ts";
+import { matching, readResults } from "./review.ts";
 
 const { values } = parseArgs({
 	options: {
 		name: { type: "string" },
 		case: { type: "string" },
 		compare: { type: "string" },
+		judge: { type: "boolean" },
 		list: { type: "boolean" },
 	},
 });
@@ -42,13 +45,11 @@ const selected = all.filter((c) =>
 for (const filter of selection.split(","))
 	if (!selected.some((c) => [c.id, c.kind, "all"].includes(filter)))
 		throw new Error(`Unknown case: ${filter}`);
+if (values.judge && !values.compare)
+	throw new Error("--judge requires --compare");
 if (values.compare) {
-	const baseline: Result[] = JSON.parse(
-		await readFile(`${runPath(values.compare)}/results.json`, "utf8"),
-	);
-	for (const c of selected)
-		if (!baseline.some((r) => JSON.stringify(r.input) === JSON.stringify(c)))
-			throw new Error(`Missing or different baseline input: ${c.id}`);
+	const baseline = await readResults(values.compare);
+	for (const c of selected) matching(baseline, c);
 }
 const revision =
 	execFileSync("git", ["rev-parse", "--short", "HEAD"], {
@@ -80,6 +81,7 @@ for (const input of selected) {
 	await writeFile(`${path}/results.json`, JSON.stringify(results, null, 2));
 	console.log(output.issues);
 }
+await report(name, values.compare, values.judge);
 if (results.some((r) => r.issues.length)) process.exitCode = 1;
 
 async function generate(

@@ -63,3 +63,26 @@ for (const error of [
 ])
 	assert.ok(failures.includes(error), error);
 console.log("Story evaluation checks passed");
+
+import { matching, parseReview } from "../scripts/story-eval/review.ts";
+
+const verdict = '{"winner":"A","reason":"Clearer"}';
+assert.equal(parseReview(verdict, false).winner, "Baseline");
+assert.equal(parseReview(verdict, true).winner, "Candidate");
+assert.equal(
+	parseReview('{"winner":"tie","reason":"Equivalent"}', true).winner,
+	"Tie",
+);
+assert.throws(() => parseReview('{"winner":"Candidate"}', false));
+const reference = {
+	input: fixtures[0],
+	ms: 1,
+	revision: "fixture",
+	model: "fixture",
+	notes: [],
+	issues: [],
+};
+assert.equal(matching([reference], fixtures[0]), reference);
+assert.throws(() =>
+	matching([reference], { ...fixtures[0], languageId: "german" }),
+);

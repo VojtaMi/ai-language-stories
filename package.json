@@ -38,6 +38,7 @@
 		"story-recap:test": "tsx tests/story-recap.test.ts",
 		"story:generate": "tsx --env-file-if-exists=.env.local scripts/generate-reading-story.ts",
 		"eval:stories": "tsx --env-file-if-exists=.env.local scripts/story-eval/run.ts",
+		"eval:report": "tsx --env-file-if-exists=.env.local scripts/story-eval/report.ts",
 		"story:chain": "tsx --env-file-if-exists=.env.local scripts/simulate-reading-story-chain.ts",
 		"story:drive": "node scripts/drive-reading-chain.mjs",
 		"story:show": "node scripts/show-story-generation.mjs",
