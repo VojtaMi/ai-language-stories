@@ -27,6 +27,17 @@ function prose(title: string, parts: string[], language: string) {
 	].length;
 	return `<h3>${escapeHtml(title)}</h3><small>${words} words · ${sentences} sentences · ${(words / sentences).toFixed(1)} words per sentence</small>${parts.map((p) => `<p>${escapeHtml(p)}</p>`).join("")}`;
 }
+function edits(r: Result) {
+	if (!r.edits) return "";
+	const changes = [...r.edits.logic.applied, ...r.edits.proofread.applied];
+	const rows = changes
+		.map(
+			(change) =>
+				`<p><del>${escapeHtml(change.original)}</del><br><ins>${escapeHtml(change.corrected)}</ins><br><small>${escapeHtml(change.reason ?? "")}</small></p>`,
+		)
+		.join("");
+	return `<hr><b>${changes.length} ${changes.length === 1 ? "edit" : "edits"} applied</b>${rows}${fold("Editing history", JSON.stringify(r.edits, null, 2))}`;
+}
 function card(name: string, r: Result) {
 	const { languageId, id } = r.input;
 	const body = r.manuscript
@@ -56,7 +67,7 @@ function card(name: string, r: Result) {
 					)}${scenes}${fold("Feedback and next brief", JSON.stringify([s.feedback, s.nextStoryBrief], null, 2))}${fold("Editing history", JSON.stringify(s.generation ?? {}, null, 2))}`;
 				})
 				.join("");
-	return `<article><b>${escapeHtml(name)}</b> <small>${escapeHtml(r.model)} · ${escapeHtml(r.revision)} · ${(r.ms / 1000).toFixed(1)}s</small>${r.issues.map((x) => `<div class="flag">${escapeHtml(x)}</div>`).join("")}${body}${r.notes.length ? fold("Advisory checks", r.notes.join("\n")) : ""}</article>`;
+	return `<article><b>${escapeHtml(name)}</b> <small>${escapeHtml(r.model)} · ${escapeHtml(r.revision)} · ${(r.ms / 1000).toFixed(1)}s</small>${r.issues.map((x) => `<div class="flag">${escapeHtml(x)}</div>`).join("")}${body}${edits(r)}${r.notes.length ? fold("Advisory checks", r.notes.join("\n")) : ""}</article>`;
 }
 export async function report(name: string, compare?: string, judge = false) {
 	const current = await readResults(name);
@@ -79,7 +90,7 @@ export async function report(name: string, compare?: string, judge = false) {
 		})
 		.join("");
 	const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Story review · ${name}</title>
- <style>body{margin:4vw auto;max-width:1120px;padding:0 4vw;background:#f6f5ef;color:#202e2c;font:16px/1.6 system-ui}h1,h2,h3,p{font-family:Georgia,serif;line-height:1.55}h3{margin-bottom:0;font-size:23px}p{font-size:19px}small,summary,a{font:14px/1.6 system-ui;color:#28665e}summary,a{cursor:pointer;font-weight:600}a{margin-right:1em}section{margin:3em 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;margin:12px 0}article{background:white;border:1px solid #d5dad6;padding:24px;border-radius:12px;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui}img{width:100%}.flag{color:#a12716}hr{border:0;border-top:1px solid #ddd;margin:2em 0 1em}</style>
+ <style>body{margin:4vw auto;max-width:1120px;padding:0 4vw;background:#f6f5ef;color:#202e2c;font:16px/1.6 system-ui}h1,h2,h3,p{font-family:Georgia,serif;line-height:1.55}h3{margin-bottom:0;font-size:23px}p{font-size:19px}small,summary,a{font:14px/1.6 system-ui;color:#28665e}summary,a{cursor:pointer;font-weight:600}a{margin-right:1em}section{margin:3em 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;margin:12px 0}article{background:white;border:1px solid #d5dad6;padding:24px;border-radius:12px;min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui}img{width:100%}del{background:#ffebe6}ins{background:#dcf7de;text-decoration:none}.flag{color:#a12716}hr{border:0;border-top:1px solid #ddd;margin:2em 0 1em}</style>
  <h1>Story review · ${name}</h1><p>${current.length} cases · ${current.filter((r) => r.issues.length).length} flagged${Object.keys(verdicts).length ? ` · ${counts}` : ""}</p><nav>${current.map((r) => `<a href="#${r.input.id}">${escapeHtml(r.input.id)}</a>`).join("")}</nav>${sections}</html>`;
 	const file = `${runPath(name)}/${compare ? `vs-${compare}` : "report"}.html`;
 	await writeFile(file, html);

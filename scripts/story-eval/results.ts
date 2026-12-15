@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ReadingStoryManuscript } from "../../src/reading_story/manuscript.ts";
+import type { ManuscriptReview } from "../../src/reading_story/proofread.ts";
 import { readingImageParts } from "../../src/reading_story/visualPlan.ts";
 import type {
 	StoryChainScenario,
@@ -16,6 +17,11 @@ export type Result = {
 	issues: string[];
 	steps?: StoryChainStep[];
 	manuscript?: ReadingStoryManuscript;
+	edits?: {
+		source?: string;
+		logic: ManuscriptReview;
+		proofread: ManuscriptReview;
+	};
 };
 export function runPath(name: string) {
 	if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name))

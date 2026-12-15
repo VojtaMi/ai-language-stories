@@ -3,8 +3,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import OpenAI from "openai";
 import { getLanguage } from "../../src/languages.ts";
+import { checkReadingManuscriptLogic } from "../../src/reading_story/logicCheck.ts";
 import { generateReadingManuscript } from "../../src/reading_story/manuscript.ts";
+import { proofreadReadingManuscript } from "../../src/reading_story/proofread.ts";
 import { completeStructuredAi } from "../../src/server/aiService.ts";
+import type { Complete } from "../../src/story.ts";
 import { scoreManuscriptDeterministically } from "../compare-text-models.ts";
 import { loadCliLearnerContext } from "../generate-reading-story.ts";
 import {
@@ -21,6 +24,7 @@ const { values } = parseArgs({
 		name: { type: "string" },
 		case: { type: "string" },
 		compare: { type: "string" },
+		edit: { type: "boolean" },
 		judge: { type: "boolean" },
 		list: { type: "boolean" },
 	},
@@ -47,10 +51,18 @@ for (const filter of selection.split(","))
 		throw new Error(`Unknown case: ${filter}`);
 if (values.judge && !values.compare)
 	throw new Error("--judge requires --compare");
-if (values.compare) {
-	const baseline = await readResults(values.compare);
-	for (const c of selected) matching(baseline, c);
-}
+if (
+	values.edit &&
+	(!values.compare || selected.some((c) => c.kind !== "manuscript"))
+)
+	throw new Error("--edit requires --compare and manuscript cases");
+const baseline = values.compare ? await readResults(values.compare) : undefined;
+if (baseline)
+	for (const c of selected) {
+		const prior = matching(baseline, c);
+		if (values.edit && (!prior.manuscript || prior.edits))
+			throw new Error("Editing requires original drafts");
+	}
 const revision =
 	execFileSync("git", ["rev-parse", "--short", "HEAD"], {
 		encoding: "utf8",
@@ -70,11 +82,12 @@ for (const input of selected) {
 		input.languageId,
 	]);
 	console.log("Generating", input.id);
-	const output = await generate(input, options);
+	const draft = values.edit && baseline ? matching(baseline, input) : undefined;
+	const output = await generate(input, options, draft);
 	results.push({
 		input,
 		revision,
-		model: options.model,
+		model: draft?.model ?? options.model,
 		ms: Date.now() - start,
 		...output,
 	});
@@ -87,6 +100,7 @@ if (results.some((r) => r.issues.length)) process.exitCode = 1;
 async function generate(
 	input: StoryCase,
 	options: ReturnType<typeof parseStoryChainCliArgs>,
+	draft?: Result,
 ) {
 	if (input.kind === "chain") {
 		const steps = await simulateChain(
@@ -98,17 +112,47 @@ async function generate(
 		return { steps, issues: checkChain(input.scenario, steps), notes: [] };
 	}
 	const ai = new OpenAI();
+	const complete: Complete = (messages, max, settings) =>
+		completeStructuredAi(
+			ai,
+			messages,
+			max,
+			settings?.model ?? options.model,
+			process.env.ANTHROPIC_API_KEY ?? "",
+			{ reasoningEffort: settings?.reasoningEffort },
+		);
+	const genre = getLanguage(input.languageId);
+	if (draft?.manuscript) {
+		const logic = await checkReadingManuscriptLogic(
+			complete,
+			draft.manuscript,
+			genre,
+		);
+		const proofread = await proofreadReadingManuscript(
+			complete,
+			logic.manuscript,
+			genre,
+		);
+		const manuscript = proofread.manuscript;
+		const edits = {
+			source: values.compare,
+			logic: logic.review,
+			proofread: proofread.review,
+		};
+		const { notes } = scoreManuscriptDeterministically({ manuscript }, input);
+		return {
+			manuscript,
+			edits,
+			notes,
+			issues:
+				logic.review.error || proofread.review.error
+					? ["Manuscript review failed"]
+					: [],
+		};
+	}
 	const manuscript = await generateReadingManuscript(
-		(messages, max, settings) =>
-			completeStructuredAi(
-				ai,
-				messages,
-				max,
-				settings?.model ?? options.model,
-				process.env.ANTHROPIC_API_KEY ?? "",
-				{ reasoningEffort: settings?.reasoningEffort },
-			),
-		getLanguage(input.languageId),
+		complete,
+		genre,
 		input.storyPlot,
 		input.brief,
 		input.preferences,

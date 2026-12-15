@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { StoryChainStep } from "../scripts/simulate-reading-story-chain.ts";
 import { cases } from "../scripts/story-eval/cases.ts";
 import { checkChain, runPath } from "../scripts/story-eval/results.ts";
+import { matching, parseReview } from "../scripts/story-eval/review.ts";
 import { getLanguage, starterBriefForLanguage } from "../src/languages.ts";
 
 const fixtures = await cases();
@@ -62,9 +63,6 @@ for (const error of [
 	"theme mismatch",
 ])
 	assert.ok(failures.includes(error), error);
-console.log("Story evaluation checks passed");
-
-import { matching, parseReview } from "../scripts/story-eval/review.ts";
 
 const verdict = '{"winner":"A","reason":"Clearer"}';
 assert.equal(parseReview(verdict, false).winner, "Baseline");
@@ -86,3 +84,5 @@ assert.equal(matching([reference], fixtures[0]), reference);
 assert.throws(() =>
 	matching([reference], { ...fixtures[0], languageId: "german" }),
 );
+
+console.log("Story evaluation checks passed");
