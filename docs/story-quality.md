@@ -53,3 +53,17 @@ The [evaluation suite](story-evaluations.md) ran ten fixed manuscripts plus the 
 Both raw station manuscripts had Ana thank a stranger by name. A proposed instruction to omit unfamiliar names helped in one pair and failed in both repeats. A blind comparison preferred the baseline in three of four cases across the station and garden plots. The existing logic editor removed the unsupported name from all four faulty drafts. I kept the original author prompt. An editor replay with both production passes removed just the name from each reference draft.
 
 A synthetic variant of that correction swapped the opening and closing quotation marks. The old guard accepted the same number of marks in any order, which could break narration. The guard now preserves their sequence. The malformed example was injected to test the boundary.
+
+### Theme repetition
+
+The fourth and fifth stories both began with an unexplained sound. The outgoing suggestion after the fourth was “an unusual sound in nature”. The story memory captured the trapped bird and its escape, omitting the event that prompted the search.
+
+I held each completed story, its brief, feedback and previous memory fixed and called the handoff service three times per story. The two sound stories were the target cases. The train and card stories were controls.
+
+| Guidance | Explicit sound themes after sound stories | Distinct suggestions across 12 samples, ignoring case |
+| --- | ---: | ---: |
+| Original | 2 of 6 | 8 |
+| Exclude the setting, trigger and solution | 0 of 6 | 7 |
+| Include what sets the action in motion when checking variety | 0 of 6 | 11 |
+
+All 36 responses retained the expected complexity without a fallback. The stronger exclusion yielded five community or neighborhood celebrations. The shorter change still suggested variations on weather and quiet discoveries. I kept it as the smaller intervention. These are counts of suggestions, not independent measurements of finished-story variety.
