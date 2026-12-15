@@ -111,6 +111,7 @@ export async function generateNextStoryBrief(
 				complexity: boundedComplexity(
 					proposed.language.complexity,
 					baselineComplexity,
+					evidence,
 				),
 			},
 		};
@@ -170,7 +171,15 @@ export function complexityFromDifficulty(
 function boundedComplexity(
 	proposed: StoryComplexity,
 	baseline: FeedbackComplexity,
+	evidence: NextStoryEvidence,
 ): FeedbackComplexity {
+	if (
+		!evidence.wordLookups.length &&
+		!evidence.learnerQuestions.length &&
+		!evidence.recapResults.some((result) => result.attempts > 1)
+	)
+		return baseline;
+
 	const baselineIndex = FEEDBACK_COMPLEXITIES.indexOf(baseline);
 	const oneStepSimpler = FEEDBACK_COMPLEXITIES[baselineIndex - 1];
 	return proposed === oneStepSimpler ? oneStepSimpler : baseline;

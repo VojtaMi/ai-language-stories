@@ -478,6 +478,26 @@ try {
 		"checked finalization handoff: rating bounds scale and complexity",
 	);
 
+	// A practice request alone is not evidence that the learner struggled.
+	const easyId = "esperanto--story-k--0011";
+	await finalizeStoryEvidence(
+		handoffOpenai("similar"),
+		learner,
+		{
+			...evidence,
+			storyId: easyId,
+			generationBrief: minimalBrief,
+			difficulty: "tooEasy",
+			learnerQuestions: [],
+			practiceRequest: "Practice past tense",
+		},
+		"",
+	);
+	assert.equal(
+		(await readFinishEvidence(easyId)).nextStoryBrief?.language.complexity,
+		"harder",
+	);
+
 	// Observed in a live chain: the model closed language after recentStory.
 	const nestedId = "esperanto--story-j--0010";
 	const recentStory = {
