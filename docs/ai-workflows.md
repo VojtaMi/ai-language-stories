@@ -44,7 +44,8 @@ introduced or missed it.
 Try prompt and model changes with `npm run story:chain` first: it runs the
 same text pipeline, including the image-scene plans, for a few cents a story
 and spends no image or TTS quota. Use the real app once the text is right, to
-judge the images and the finished experience.
+judge the images and the finished experience. The [story quality review](story-quality.md)
+includes a five-story scenario for checking difficulty and practice requests.
 
 `npm run story:drive` reads a chain of stories end to end in a real browser as
 one simulated learner, including narration, images, the recap, and the

@@ -1,0 +1,35 @@
+{
+	"steps": [
+		{ "label": "starter", "afterStory": { "difficulty": "tooEasy" } },
+		{
+			"label": "step up",
+			"afterStory": {
+				"difficulty": "tooEasy",
+				"practiceRequest": "Practice past tense",
+				"nextStoryTheme": "a missed train"
+			}
+		},
+		{
+			"label": "past tense and theme",
+			"afterStory": { "difficulty": "tooHard" }
+		},
+		{
+			"label": "step down",
+			"afterStory": {
+				"difficulty": "right",
+				"recapResults": [
+					{ "type": "word-connect", "label": "match words", "attempts": 6 },
+					{
+						"type": "story-question",
+						"label": "understand the main event",
+						"attempts": 4
+					}
+				],
+				"learnerQuestions": [
+					"I could not follow any of the sentences. Can you explain them?"
+				]
+			}
+		},
+		{ "label": "conflicting signals", "afterStory": { "difficulty": "right" } }
+	]
+}
