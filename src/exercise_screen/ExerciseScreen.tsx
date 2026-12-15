@@ -230,16 +230,39 @@ export default function ExerciseScreen({
 			: null;
 	const readingRef = useRef<HTMLDivElement>(null);
 	const completionRef = useRef<HTMLDivElement>(null);
+	const recapRef = useRef<HTMLDivElement>(null);
 	useEffect(() => {
+		const mobile = window.matchMedia("(max-width: 620px)").matches;
+		const selected =
+			selectedPart?.storyId === storyId &&
+			selectedPart?.target === currentTarget;
+		const advancing = phase === "reading" && selectedIndex > 0;
 		if (
-			selectedPart?.storyId !== storyId ||
-			selectedPart?.target !== currentTarget
+			!selected &&
+			!(mobile && (advancing || recapRef.current || feedbackEditable))
 		)
 			return;
-		const panel = readingRef.current ?? completionRef.current;
-		panel?.focus({ preventScroll: true });
-		panel?.scrollIntoView({ block: "center" });
-	}, [selectedPart, storyId, currentTarget]);
+		const panel =
+			readingRef.current ?? recapRef.current ?? completionRef.current;
+		if (!panel) return;
+		panel.focus({ preventScroll: true });
+		if (!mobile) {
+			panel.scrollIntoView({ block: "center" });
+			return;
+		}
+		// Let route scroll restoration finish before positioning the active panel.
+		const frame = requestAnimationFrame(() =>
+			panel.scrollIntoView({ block: "start" }),
+		);
+		return () => cancelAnimationFrame(frame);
+	}, [
+		selectedPart,
+		storyId,
+		currentTarget,
+		phase,
+		selectedIndex,
+		feedbackEditable,
+	]);
 	const selectPart = (index: number) => {
 		setPopover(null);
 		setSelectedPart({ storyId, target: currentTarget, index });
@@ -604,13 +627,15 @@ export default function ExerciseScreen({
 			)}
 
 			{(phase === "recap-loading" || phase === "recap") && (
-				<StoryRecapView
-					lesson={storyRecapLesson}
-					error={storyRecapError}
-					onComplete={onCompleteStoryRecap}
-					onRetry={onRetryStoryRecap}
-					onSkip={onSkipStoryRecap}
-				/>
+				<div ref={recapRef} tabIndex={-1}>
+					<StoryRecapView
+						lesson={storyRecapLesson}
+						error={storyRecapError}
+						onComplete={onCompleteStoryRecap}
+						onRetry={onRetryStoryRecap}
+						onSkip={onSkipStoryRecap}
+					/>
+				</div>
 			)}
 
 			{phase === "finished" && (

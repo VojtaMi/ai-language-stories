@@ -1154,7 +1154,26 @@ body {
 		gap: 0.45rem;
 	}
 
-	.language-chat-assistant[data-tucked="true"]
+	.story__reading-actions {
+		justify-content: center;
+	}
+	/* Keep the tutor clear of practice answers and feedback fields. */
+	.story:has(.story-recap, .story-completion):not(:has(.story__reading)) {
+		padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+	}
+	.story:has(.story-recap, .story-completion):not(:has(.story__reading))
+		.controls {
+		margin-right: 5rem;
+		min-height: 4rem;
+		align-items: center;
+	}
+	.story:has(.story-recap, .story-completion):not(:has(.story__reading))
+		.language-chat-assistant:not(.language-chat-assistant--open) {
+		position: absolute;
+		bottom: calc(1rem + env(safe-area-inset-bottom));
+	}
+	.story:has(.story__reading)
+		.language-chat-assistant[data-tucked="true"]
 		.language-bot-character:not(:focus-visible),
 	.story:has(
 			.story__word-popover,

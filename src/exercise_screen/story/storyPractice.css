@@ -317,3 +317,44 @@
 	cursor: pointer;
 	font: inherit;
 }
+
+@media (max-width: 620px) {
+	.story-recap,
+	.story-completion {
+		padding: 1.15rem;
+		overflow-wrap: anywhere;
+	}
+	.story-practice__match-column {
+		min-width: 0;
+		gap: 0.6rem;
+	}
+	.story-practice__match-columns {
+		gap: 0.6rem;
+	}
+	.story-practice__match-item {
+		padding: 0.7rem 0.5rem;
+		min-height: 44px;
+		font-size: 1.05rem;
+	}
+	.story-recap__exercise-head {
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.story-completion__feedback-options {
+		gap: 0.55rem;
+		margin-top: 0;
+	}
+	.story-completion__feedback-option {
+		flex: auto;
+		padding-inline: 0.65rem;
+	}
+	.story-completion__actions {
+		gap: 0.5rem;
+	}
+	.story-practice__button {
+		padding-inline: 1rem;
+	}
+	.word-review__close {
+		min-height: 44px;
+	}
+}

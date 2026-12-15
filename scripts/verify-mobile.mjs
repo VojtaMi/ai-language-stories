@@ -202,6 +202,85 @@ try {
 	assert.ok(await illustration.isHidden());
 	await page.setViewportSize({ width: 390, height: 844 });
 	await fits();
+	await button("Next part").tap();
+	await page.getByText("Part 2 of 2").waitFor();
+	await page.waitForFunction(
+		() =>
+			document.querySelector(".story__reading").getBoundingClientRect().top <=
+			10,
+	);
+	await button("Back to summary").tap();
+	await page.evaluate(async () => {
+		const { localStoryStore } = await import("/src/storage/storyStore.ts");
+		const save = await localStoryStore.get("mobile");
+		await localStoryStore.save({
+			...save,
+			phase: "recap",
+			storyRecapLesson: {
+				id: "exercise",
+				title: "A walk by the lake",
+				exercises: [
+					{
+						id: "match",
+						type: "word-connect",
+						title: "Match the words",
+						hint: "Find each meaning.",
+						pairs: [
+							{ term: "malgrandan", meaning: "small" },
+							{ term: "arbojn", meaning: "trees" },
+							{ term: "amikon", meaning: "friend" },
+						],
+					},
+					{
+						id: "fill",
+						type: "fill-missing-word",
+						title: "Complete the sentence",
+						hint: "Choose a word.",
+						sentenceBeforeBlank: "Tavi iras al la ",
+						sentenceAfterBlank: ".",
+						answer: "lago",
+						choices: ["lago", "bordo"],
+					},
+					{
+						id: "question",
+						type: "story-question",
+						title: "Think back",
+						hint: "Choose an answer.",
+						question: "Who comes to the lake?",
+						answer: "A friend",
+						choices: ["A friend", "A teacher"],
+					},
+				],
+			},
+		});
+	});
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.reload();
+	await page.getByText("Match the words").waitFor();
+	await fits();
+	await page.waitForFunction(
+		() =>
+			document.querySelector(".story-recap").getBoundingClientRect().top <= 10,
+	);
+	assert.ok((await bot.boundingBox()).y >= 640);
+	await shot("recap");
+	for (const label of [
+		"malgrandan",
+		"small",
+		"arbojn",
+		"trees",
+		"amikon",
+		"friend",
+		"lago",
+		"A friend",
+		"Continue",
+	])
+		await button(label).tap();
+	await page.getByText("Congratulations").waitFor();
+	await button("Just right").tap();
+	await fits();
+	assert.ok((await bot.boundingBox()).y >= 640);
+	await shot("feedback");
 	assert.deepEqual(errors, []);
 	console.log("Mobile walkthrough passed");
 } finally {
