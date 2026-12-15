@@ -121,7 +121,7 @@ Return only valid JSON matching exactly:
 {"visualElements":[{"name":"Anna","description":"English appearance only"}],"properNames":["exact name"]}`;
 }
 
-function imageScenePrompt(genre: Language) {
+function imageScenePrompt(genre: Language, finalPart: boolean) {
 	return `Plan one illustration for a finished ${genre.label} reading story.
 
 section is the one story part this image shows. Do not illustrate anything outside it. storyParts is the whole story, in order; use it only to know what is true at this moment, such as the weather, the light, or where everyone and everything is. Never show what happens in other parts. section.stillOnScreenDuring, when present, holds the next parts, which the reader reads while this image is still on screen. Nothing visible may contradict them: what they reveal about this place that is already true at this moment, such as who is there or which seats are taken, must be shown that way. Their events are still not shown. cast says who each character is. visualElements are the story's recurring elements, already designed.
@@ -132,7 +132,7 @@ visible:
 - An object that is lost, not yet introduced, or elsewhere is not visible.
 
 prompt:
-- Select one visually clear action that actually occurs in the section, in one location at one time.
+- Select one visually clear action that actually occurs in the section, in one location at one time.${finalPart ? " When the outcome is visible in this final section, prefer the moment that shows it." : ""}
 - Set it where the characters actually are at this moment according to the whole story. When the section only introduces characters, show them in the story's first setting. Never use an empty, neutral, or studio background.
 - When the text has several characters do one physical action together, such as carrying or unlocking something, show one of them doing it and the others beside them.
 - Refer to visual elements by their exact names. Briefly describe any visible person or creature who is not a visual element.
@@ -300,7 +300,7 @@ export async function generateReadingVisualPlan(
 		buildReadingImageSections(parts).map((section) =>
 			completeVisualStep(
 				complete,
-				imageScenePrompt(genre),
+				imageScenePrompt(genre, section.shownPart === parts.length),
 				{
 					cast,
 					storyParts,
