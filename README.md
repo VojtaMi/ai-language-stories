@@ -1,146 +1,182 @@
-# Language stories
+# Language Stories
 
-An AI reading-practice app for Esperanto, German, Spanish, Dutch, Finnish, and
-Latin (Classical and Ecclesiastical pronunciation). Choose the learning language on the main menu, read a finite illustrated and narrated
-story, tap unfamiliar words, and finish with a short recap.
+Learn a language by reading and listening to short, illustrated stories. Tap a
+word for help, ask the tutor about a sentence, then tell the app what you want
+to practise next. Your feedback helps shape the next story.
 
-**Try it live:** [stories.vmikel.eu](https://stories.vmikel.eu) ·
-**Case study:** [vmikel.eu/stories](https://vmikel.eu/stories)
+[Try the app](https://stories.vmikel.eu) · [Project overview](https://vmikel.eu/stories) · [Run locally](#run-locally) · [Story evaluations](#evaluating-story-quality)
 
-Languages are data, not code. Each one is a registry entry plus its artwork,
-and adding another is a single agent skill run that extends the registry,
-creates and optimizes the artwork, and validates the result. See
-[Adding a language](#adding-a-language-with-codex).
+![An Esperanto story about missing a bus, with narration controls and a tutor in the corner](./docs/images/flow-story.png)
 
-The goal is an adaptive reading loop: each story gives the learner useful
-evidence, and the next story uses that evidence to meet the learner where they
-are. The app is designed to adjust language focus and difficulty over time,
-while keeping the reading experience small, concrete, and story-shaped.
+The interface is in English. Start with [Esperanto](https://stories.vmikel.eu/esperanto),
+[German](https://stories.vmikel.eu/german), [Spanish](https://stories.vmikel.eu/spanish),
+[Dutch](https://stories.vmikel.eu/dutch), [Finnish](https://stories.vmikel.eu/finnish),
+or Latin with [Classical](https://stories.vmikel.eu/latin) or
+[Ecclesiastical](https://stories.vmikel.eu/latin-ecclesiastical) pronunciation.
+No account is required.
 
-The interface is currently English. Language selection is window-specific via
-`/esperanto`, `/german`, `/spanish`, `/dutch`, `/finnish`, `/latin`, or
-`/latin-ecclesiastical`, while the most recently selected
-language is remembered locally for the next unqualified home visit. Explicit
-`prefer` and `avoid` story settings are shared across languages; stories,
-preparation queues, evidence, pronunciation caches, and progression remain
-language-specific.
+## Read or listen
 
-There are no accounts. Each browser gets an anonymous learner id (a random
-cookie), and the server keeps that learner's settings, story memory, word
-lookups, and prepared next stories apart from every other visitor's.
+Each story unfolds in short passages. Follow the narration at 1×, 0.9× or 0.8×
+speed, or hide the text and try to understand the scene by ear. Reveal the
+text when you're ready. Tap a word to hear it or see its meaning in context.
+The tutor can explain a grammar point using the passage you're reading.
 
-Latin variants share the same beginner curriculum and have distinct pronunciation guidance.
-Choose **Latin - Classical** (`/latin`) for restored Classical pronunciation or
-**Latin - Ecclesiastical** (`/latin-ecclesiastical`) for the Italian tradition.
-The pronunciation details appear in the language selector; both pages are titled
-**Latin through tiny stories**. Ecclesiastical Latin has its own monastery-library
-artwork and book-carrying robot tutor.
-For this pronunciation experiment, select **Gemini 3.8 Flash** in Settings.
-Existing Latin recordings are reused; the new pronunciation guidance applies to
-newly generated audio. The two variants keep separate stories and word recordings.
+<p align="center">
+  <img src="./docs/images/flow-mobile.png" width="38%" alt="Mobile reading view with the meaning of pluvi and a shortcut to ask the tutor">
+  <img src="./docs/images/flow-listen.png" width="38%" alt="The same passage in listening mode with the illustration visible and the text hidden">
+</p>
 
-## The learner experience
+<details>
+<summary>Explore the saved story library</summary>
 
-![Language selection and story start](./docs/images/flow-menu.png)
+Resume an unfinished story or reopen a favourite and select a passage to
+reread. Each language has its own library on this browser.
 
-From the menu, the learner chooses a language and starts or resumes a reading
-story. One complete story is prepared before reading begins, so the learner can
-move through it at their own pace.
+![Esperanto home screen with three illustrated stories in the library](./docs/images/flow-menu.png)
 
-![Reading a story with narration, illustrations, word help, and the tutor bot](./docs/images/flow-story.png)
+</details>
 
-Stories are revealed in short sections. Each section can be narrated and
-illustrated; tapping a word opens contextual English help and pronunciation.
-The language tutor bot can answer questions about the story, vocabulary, and
-grammar while the learner is reading.
+## How the next story adapts
 
-![Recap exercises and end-of-story feedback](./docs/images/flow-recap-and-feedback.png)
+A short recap checks vocabulary and comprehension. You can review words you
+looked up, rate the difficulty, request a topic and suggest something to practise.
 
-After reading, a short recap checks words and the story's language focus. The
-learner can also say whether the difficulty was too easy, about right, or too
-hard, describe what to practise, and request a theme. The next-story handoff
-combines that feedback with recap results, word lookups, and tutor questions to
-reinforce or advance the next language focus and adjust its complexity.
+<p align="center">
+  <img src="./docs/images/flow-recap.png" width="49%" alt="Vocabulary matching, a missing word and a question about the bus story">
+  <img src="./docs/images/flow-feedback.png" width="49%" alt="Gallery, word review, difficulty rating, practice request and theme">
+</p>
 
-## How the AI system is organized
+For example, in a [five-story experiment](./docs/story-quality.md), a learner
+asked to practise the past tense with a story about a missed train. The next
+story followed Dario trying to get to his first day at work. After a **Too hard**
+rating, the following story used simpler language and a shorter plot.
 
-This is a modular AI app rather than one large generation call. Separate
-capabilities handle story planning and prose, section narration, illustrations,
-word glosses and pronunciation, tutor chat, recap exercises, and the next-story
-handoff. The browser talks to the server, and the server selects the configured
-provider for each capability. Generated stories and media are cached locally
-where possible.
+The rating sets the direction for difficulty. Repeated exercise attempts,
+word lookups and tutor questions give the app additional context. The app
+can introduce richer language before making the plot longer. It also keeps a
+short memory of recent stories to help vary characters, settings and events.
 
-OpenAI is required for the default local setup. `GEMINI_API_KEY` is optional
-and enables Gemini text models, higher-quality Gemini narration, and Gemini
-single-word pronunciation. `ANTHROPIC_API_KEY` is optional and is currently
-used for Claude-model experimentation. The settings menu disables models whose
-provider key is not configured.
+## How generation works
 
-Language identity and generation guidance live in the registry at
-[`src/languages.ts`](./src/languages.ts). Adding another language is primarily a
-registry-and-assets change. Shared code derives generic prompts, speech
-instructions, starter defaults, and asset paths. The detailed Codex workflow is
-the [`language-addition` skill](./.codex/skills/language-addition/SKILL.md),
-with a short human-facing overview in
-[`docs/adding-a-language.md`](./docs/adding-a-language.md).
+The React client talks to a Node.js API. The server keeps provider keys private
+and prepares a complete manuscript before the learner starts reading. Moving
+to the next passage reveals more of that story.
 
-## Deployment
-
-The production deployment runs at
-[stories.vmikel.eu](https://stories.vmikel.eu) as a service in the shared
-`vmikel-platform` Rosti stack. Deployment ownership and persistence are
-documented in [`rosti/README.md`](./rosti/README.md); the sibling
-`../vmikel-platform` repository owns the shared Compose project.
-
-## Development
-
-```bash
-npm install
-echo 'OPENAI_API_KEY=sk-...' > .env.local
-npm run dev
-npm run check
+```mermaid
+flowchart TD
+    A[Language, preferences and recent stories] --> B[Draft and review the plot]
+    B --> C[Write the manuscript and assign speakers]
+    C --> D[Check story logic and proofread]
+    D --> E[Split the text into passages]
+    E --> F[Design recurring characters and plan scenes]
+    F --> G[Illustrations]
+    E --> H[Narration and word help]
+    G --> I[Read, listen and ask the tutor]
+    H --> I
+    I --> J[Recap and learner feedback]
+    J --> K[Choose the next language focus and difficulty]
+    K --> B
 ```
 
-The development server runs the API on port 3001 and Vite on its normal port.
-Provider keys stay server-side. `GEMINI_API_KEY` is optional: it enables Gemini text models, Gemini narration,
-and Gemini single-word pronunciation. Without it, narration and pronunciation
-use OpenAI TTS instead. The settings menu disables models whose provider key is
-not configured. `ANTHROPIC_API_KEY` remains optional and is only needed for
-Claude models.
+The [story generator](./src/story.ts) coordinates the writing and editing
+passes. The [visual planner](./src/reading_story/visualPlan.ts) defines recurring
+characters and objects once, then plans each illustration against the full
+story. The [feedback service](./src/server/nextStoryBriefService.ts) turns
+learner evidence into a short brief for the next story.
+
+See [architecture](./docs/architecture.md), [AI workflows](./docs/ai-workflows.md)
+and [dialogue narration](./docs/dialogue-narration.md) for implementation details.
+
+## Evaluating story quality
+
+The [evaluation suite](./docs/story-evaluations.md) includes ten fixed writing
+cases in Esperanto and German and three scenarios that exercise the full text
+pipeline. It checks feedback, progression and illustration plans, and produces
+side-by-side HTML reports. An optional AI reviewer compares anonymous outputs
+in randomized order and can call a tie.
+
+One test caught a small continuity error. Ana thanked Lina by name even though
+the two had just met. An extra writing instruction helped on the first run,
+then failed on both repeats. Replaying the existing logic editor on the same
+four faulty drafts fixed all four. The original writing prompt stayed in place.
+[Read the comparison and its limitations](./docs/story-quality.md).
+
+```sh
+# List cases without contacting a provider
+npm run eval:stories -- --list
+
+# Generate a baseline, then repeat after a change
+npm run eval:stories -- --name before --case tea,bags
+npm run eval:stories -- --name after --case tea,bags --compare before
+```
+
+Live generation and judging use paid text APIs. The evaluation commands
+skip image and audio generation. The regular checks run offline tests.
+
+## Run locally
+
+Install dependencies with a recent Node.js release and npm.
+
+```sh
+npm install
+```
+
+Create or update `.env.local` in the project root. Add your own key for the
+default setup.
+
+```dotenv
+OPENAI_API_KEY=your-key-here
+```
+
+`GEMINI_API_KEY` enables Gemini text models, narration and word pronunciation.
+Without it, the app uses OpenAI for speech. `ANTHROPIC_API_KEY` enables Claude
+models. Options without a configured provider key are disabled in Settings.
+
+```sh
+npm run dev
+```
+
+Open the URL Vite prints in the terminal. The API runs on port 3001.
+Preparing a story can incur provider charges.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Run API and browser app. |
-| `npm run build` | Type-check and build client and server. |
-| `npm run check` | Run build, lint, and all deterministic tests. |
-| `npm run images:optimize` | Convert language source PNGs to served AVIF assets. |
-| `npm run language:validate -- finnish` | Validate Finnish registry fields, assets, and storage IDs. |
-| `npm run story:generate -- --language dutch` | Generate one complete story through the real provider pipeline. |
-| `npm run story:chain` | Simulate a sequence of stories and handoffs. |
-| `npm run verify:page -- <url>` | Render a page in a real browser and fail on runtime errors. |
+| `npm run check` | Build, lint and run deterministic tests, including evaluation checks. |
+| `npm run build` | Type-check and build the client and server. |
+| `npm run verify:page -- <url>` | Check a page in Chromium for runtime errors. |
+| `npm run story:generate -- --language dutch` | Generate a story with the configured provider. |
+| `npm run story:chain -- --default-learner` | Simulate successive stories and feedback without media. |
+| `npm run eval:report -- --name after --compare before` | Rebuild a local comparison from saved results. |
 
-Provider-backed scripts can cost money and are not part of `npm run check`.
-Saved stories and reading progress live in the browser's IndexedDB. Generated
-media, progression evidence, and provider caches remain server-side; see
-[`docs/local-data.md`](./docs/local-data.md). AI call ownership and caching are
-described in [`docs/ai-workflows.md`](./docs/ai-workflows.md).
+### Storage and language settings
+
+Saved stories and reading progress live in the browser's IndexedDB. An anonymous
+cookie identifies the learner to the server, which stores preferences, prepared
+stories, feedback and generated media. See [local data](./docs/local-data.md).
+
+Each tab can use a different language. The home page remembers the last one
+selected. Story preferences are shared across languages, while story history
+and progression are separate. The two Latin variants share a starting
+curriculum and use different pronunciation guidance for new recordings.
+Existing recordings are reused.
 
 ### Adding a language with Codex
 
-Language additions are designed as a coding-agent workflow. Use the
-[`language-addition` Codex skill](./.codex/skills/language-addition/SKILL.md): it
-extends [`src/languages.ts`](./src/languages.ts), creates source poster and bot
-assets, converts them to served AVIF files, and validates the result locally.
-The native Codex `imagegen` skill can create and iterate the source visuals;
-API-generated or user-provided source images are also supported.
+The [language registry](./src/languages.ts) supplies grammar guidance,
+pronunciation, starter examples and asset paths. The
+[`language-addition` skill](./.codex/skills/language-addition/SKILL.md) guides
+the registry update, artwork preparation and validation.
+See [Adding a language](./docs/adding-a-language.md) for the full workflow.
 
-```bash
+```sh
+npm run images:optimize
 npm run language:validate -- <language-id>
 npm run check
 ```
 
-The registry derives shared prompts, speech instructions, starter defaults, and
-asset paths; the workflow should not create a parallel application or
-language-specific fork. See [`docs/adding-a-language.md`](./docs/adding-a-language.md)
-for the short overview.
+### Deployment
+
+[stories.vmikel.eu](https://stories.vmikel.eu) runs in the shared
+`vmikel-platform` Roští stack. See the [container and deployment guide](./rosti/README.md)
+for configuration, persistent storage and the boundary between the two repositories.
