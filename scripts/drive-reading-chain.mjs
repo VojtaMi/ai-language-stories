@@ -134,15 +134,7 @@ async function waitForPartImage(storyId, part, total) {
 }
 
 async function currentPartText() {
-	return page.evaluate(() => {
-		const progress = [...document.querySelectorAll("*")].find(
-			(element) =>
-				element.children.length === 0 &&
-				/^Part \d+ of \d+$/.test(element.textContent?.trim() ?? ""),
-		);
-		const card = progress?.parentElement;
-		return card?.innerText.replace(/^Part \d+ of \d+\s*/, "").split("\n⏸")[0];
-	});
+	return page.locator(".story__reading-text").innerText();
 }
 
 /**
@@ -182,6 +174,15 @@ async function solveRecap(withMistakes) {
 	for (const [index, exercise] of exercises.entries()) {
 		const section = sections.nth(index);
 		if (exercise.pairs) {
+			if (withMistakes && exercise.pairs.length > 1) {
+				await section
+					.getByRole("button", { name: exercise.pairs[0].term, exact: true })
+					.click();
+				await section
+					.getByRole("button", { name: exercise.pairs[1].meaning, exact: true })
+					.click();
+				await page.waitForTimeout(800);
+			}
 			for (const pair of exercise.pairs) {
 				await section
 					.getByRole("button", { name: pair.term, exact: true })
