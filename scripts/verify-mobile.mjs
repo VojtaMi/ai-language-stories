@@ -138,6 +138,41 @@ try {
 	await button("Show text").tap();
 	await illustration.tap();
 	await button("Close illustration").tap();
+	const bot = button("Ask Esperanto Bot");
+	const assertBot = async (tucked) =>
+		page.waitForFunction(
+			(hidden) =>
+				getComputedStyle(document.querySelector(".language-bot-character"))
+					.opacity === (hidden ? "0" : "1"),
+			tucked,
+		);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await assertBot(false);
+	await page.evaluate(() => window.scrollTo(0, 140));
+	await assertBot(true);
+	await page.evaluate(() => window.scrollBy(0, -8));
+	await page.waitForTimeout(200);
+	await assertBot(true);
+	await page.evaluate(() => window.scrollBy(0, -60));
+	await assertBot(false);
+	await bot.tap();
+	const chat = page.getByRole("dialog", { name: "Esperanto Bot" });
+	await chat.waitFor();
+	await page.waitForTimeout(250);
+	await shot("chat");
+	for (const height of [420, 844]) {
+		await page.setViewportSize({ width: 390, height });
+		await page.waitForFunction(
+			() =>
+				document.querySelector(".language-chat-panel").getBoundingClientRect()
+					.height === innerHeight,
+		);
+		const send = await button("Send").boundingBox();
+		assert.ok(send.y + send.height <= height);
+		await fits();
+	}
+	await button("Close Esperanto Bot").tap();
+	await chat.waitFor({ state: "detached" });
 	await page.setViewportSize({ width: 1000, height: 844 });
 	assert.ok(await illustration.isHidden());
 	await page.setViewportSize({ width: 390, height: 844 });

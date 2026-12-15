@@ -31,6 +31,59 @@ interface LanguageChatModalProps {
 
 type ChatEntry = LanguageTutorChatMessage & { id: string };
 
+function useMobileTutor(isOpen: boolean) {
+	const [tucked, setTucked] = useState(false);
+	const assistant = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		const mobile = window.matchMedia("(max-width: 620px)");
+		let anchor = window.scrollY;
+		function onScroll() {
+			if (!mobile.matches) return;
+			const y = Math.max(
+				0,
+				Math.min(
+					window.scrollY,
+					document.documentElement.scrollHeight - window.innerHeight,
+				),
+			);
+			if (y > 0 && Math.abs(y - anchor) < 24) return;
+			setTucked(y > anchor);
+			anchor = y;
+		}
+		function reset() {
+			anchor = window.scrollY;
+			setTucked(false);
+		}
+		reset();
+		if (!isOpen) window.addEventListener("scroll", onScroll, { passive: true });
+		mobile.addEventListener("change", reset);
+		return () => {
+			window.removeEventListener("scroll", onScroll);
+			mobile.removeEventListener("change", reset);
+		};
+	}, [isOpen]);
+
+	// A software keyboard can shrink the visible area without resizing the page.
+	useEffect(() => {
+		const viewport = window.visualViewport;
+		const panel = assistant.current;
+		if (!isOpen || !viewport || !panel) return;
+		const fit = () => {
+			panel.style.setProperty("--chat-height", `${viewport.height}px`);
+			panel.style.setProperty("--chat-top", `${viewport.offsetTop}px`);
+		};
+		fit();
+		viewport.addEventListener("resize", fit);
+		viewport.addEventListener("scroll", fit);
+		return () => {
+			viewport.removeEventListener("resize", fit);
+			viewport.removeEventListener("scroll", fit);
+		};
+	}, [isOpen]);
+	return { assistant, tucked };
+}
+
 export function LanguageChatModal({
 	language,
 	isOpen,
@@ -43,6 +96,7 @@ export function LanguageChatModal({
 	onCaptureQuestions,
 	pendingQuestion,
 }: LanguageChatModalProps) {
+	const { assistant, tucked } = useMobileTutor(isOpen);
 	const [messages, setMessages] = useState<ChatEntry[]>([]);
 	const [input, setInput] = useState("");
 	const [model, setModel] = useState<ChatModelId>(readSelectedChatModel);
@@ -158,6 +212,8 @@ export function LanguageChatModal({
 
 	return (
 		<div
+			ref={assistant}
+			data-tucked={tucked}
 			className={`language-chat-assistant${
 				isOpen ? " language-chat-assistant--open" : ""
 			}`}
