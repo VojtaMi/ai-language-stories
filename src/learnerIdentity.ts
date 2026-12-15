@@ -33,10 +33,30 @@ export function readCookie(
 	return null;
 }
 
+function createLearnerId(): string {
+	if (crypto.randomUUID) return crypto.randomUUID();
+
+	// HTTP on a LAN exposes getRandomValues but not randomUUID. Keep UUIDv4
+	// version and variant bits identical to the secure-context implementation.
+	const bytes = crypto.getRandomValues(new Uint8Array(16));
+	bytes[6] = (bytes[6] & 0x0f) | 0x40;
+	bytes[8] = (bytes[8] & 0x3f) | 0x80;
+	const hex = Array.from(bytes, (byte) =>
+		byte.toString(16).padStart(2, "0"),
+	).join("");
+	return [
+		hex.slice(0, 8),
+		hex.slice(8, 12),
+		hex.slice(12, 16),
+		hex.slice(16, 20),
+		hex.slice(20),
+	].join("-");
+}
+
 /** Keeps this browser's learner id in its cookie, creating it on first visit. */
 export function ensureLearnerCookie(): void {
 	const existing = readCookie(document.cookie, LEARNER_COOKIE);
-	const learnerId = isLearnerId(existing) ? existing : crypto.randomUUID();
+	const learnerId = isLearnerId(existing) ? existing : createLearnerId();
 	const secure = location.protocol === "https:" ? "; Secure" : "";
 	// biome-ignore lint/suspicious/noDocumentCookie: must be set synchronously before the first API request; the Cookie Store API is async and not universally available
 	document.cookie = `${LEARNER_COOKIE}=${learnerId}; Path=/; Max-Age=${LEARNER_COOKIE_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
