@@ -1039,6 +1039,14 @@ body {
 }
 
 @media (max-width: 620px) {
+	@supports (height: 100lvh) {
+		.story-background {
+			/* Keep the crop when the browser bars appear or disappear. */
+			bottom: auto;
+			height: 100lvh;
+		}
+	}
+
 	.story-header {
 		padding: 1.25rem 1rem 0;
 		margin-bottom: 1rem;
