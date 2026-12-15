@@ -45,3 +45,11 @@ A fresh browser run of La pomo por la tagmanĝo produced four narration files an
 ## Next experiment
 
 Two independent fresh Esperanto learners got a spotted-apple lunch plot. Several saved German starters also involved buying bread. Sample fresh starts across languages and compare the variety of goals, obstacles and solutions. Check whether the solution follows from the actions in the text before spending image quota. Keep the existing recent-story memory for returning learners.
+
+## First regression suite run
+
+The [evaluation suite](story-evaluations.md) ran ten fixed manuscripts plus the lost bag, paper card and five-story feedback scenarios. In the feedback run the outgoing language levels were harder, harder, simpler, simpler and similar. The third story used past tense and the missed train. All seven finished stories passed the structural checks.
+
+Both raw station manuscripts had Ana thank a stranger by name. A proposed instruction to omit unfamiliar names helped in one pair and failed in both repeats. A blind comparison preferred the baseline in three of four cases across the station and garden plots. The existing logic editor removed the unsupported name from all four faulty drafts. I kept the original author prompt. An editor replay with both production passes removed just the name from each reference draft.
+
+A synthetic variant of that correction swapped the opening and closing quotation marks. The old guard accepted the same number of marks in any order, which could break narration. The guard now preserves their sequence. The malformed example was injected to test the boundary.

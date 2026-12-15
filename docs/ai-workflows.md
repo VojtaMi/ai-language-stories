@@ -39,6 +39,12 @@ and proofreading edit, proposed and applied. `npm run story:show -- <story-id>`
 prints it, so a flaw in a finished story can be traced to the pass that
 introduced or missed it.
 
+## Comparing generation changes
+
+Use the [story evaluation suite](story-evaluations.md) for fixed plots, repeatable
+feedback scenarios, editor replay and side-by-side reviews. Start with
+`npm run eval:stories -- --list` to inspect the available cases offline.
+
 ## Reading a chain of stories in the real app
 
 Try prompt and model changes with `npm run story:chain` first: it runs the
