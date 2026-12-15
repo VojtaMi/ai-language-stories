@@ -41,13 +41,12 @@ export function ListeningPassage({
 					</button>
 				)}
 			</div>
-			{!hasNarration || showText ? (
-				children
-			) : imageUrl && imageUrl !== failedUrl ? (
+			{imageUrl && imageUrl !== failedUrl && (
 				<>
 					<button
 						type="button"
 						className="story__illustration"
+						data-reading={!hasNarration || showText}
 						aria-label="Enlarge illustration"
 						onClick={() => setExpanded(true)}
 					>
@@ -74,7 +73,8 @@ export function ListeningPassage({
 						/>
 					)}
 				</>
-			) : null}
+			)}
+			{(!hasNarration || showText) && children}
 		</>
 	);
 }

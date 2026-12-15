@@ -122,7 +122,25 @@ try {
 	await page.getByText("Part 1 of 2").waitFor();
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await page.waitForTimeout(900);
+	const illustration = button("Enlarge illustration");
+	await illustration.waitFor();
+	for (const width of [320, 390, 600]) {
+		await page.setViewportSize({ width, height: 844 });
+		const box = await illustration.boundingBox();
+		assert.ok(box.width > width - 24);
+		assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.01);
+		await fits();
+	}
+	await page.setViewportSize({ width: 390, height: 844 });
 	await shot("reader");
+	await button("Hide text").tap();
+	await illustration.waitFor();
+	await button("Show text").tap();
+	await illustration.tap();
+	await button("Close illustration").tap();
+	await page.setViewportSize({ width: 1000, height: 844 });
+	assert.ok(await illustration.isHidden());
+	await page.setViewportSize({ width: 390, height: 844 });
 	await fits();
 	assert.deepEqual(errors, []);
 	console.log("Mobile walkthrough passed");

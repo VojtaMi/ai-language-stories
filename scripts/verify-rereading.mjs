@@ -265,7 +265,7 @@ try {
 				(element) => getComputedStyle(element, "::after").backdropFilter,
 			);
 	const mobileBackground = await background();
-	assert.equal(await backgroundBlur(), "none");
+	assert.equal(await backgroundBlur(), "blur(5px)");
 	await textToggle.click();
 	const illustration = page.locator(".story__illustration img");
 	await page
