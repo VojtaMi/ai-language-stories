@@ -448,9 +448,12 @@ try {
 		...generationBrief,
 		narrativeScale: "minimal" as const,
 	};
-	for (const [storyId, proposed, expected] of [
-		["esperanto--story-e--0005", "harder", "similar"],
-		["esperanto--story-f--0006", "simpler", "simpler"],
+	for (const [storyId, rating, proposed, expected] of [
+		["esperanto--story-e--0005", "right", "harder", "similar"],
+		["esperanto--story-f--0006", "right", "simpler", "simpler"],
+		["esperanto--story-g--0007", "tooHard", "absolute beginner", "simpler"],
+		["esperanto--story-h--0008", "tooEasy", "similar", "similar"],
+		["esperanto--story-i--0009", "tooEasy", "simpler", "harder"],
 	] as const) {
 		await finalizeStoryEvidence(
 			handoffOpenai(proposed),
@@ -459,12 +462,15 @@ try {
 				...evidence,
 				storyId,
 				generationBrief: minimalBrief,
-				difficulty: "right" as const,
+				difficulty: rating,
 			},
 			"",
 		);
 		const brief = (await readFinishEvidence(storyId)).nextStoryBrief;
-		assert.equal(brief?.narrativeScale, "minimal", "right keeps the scale");
+		assert.equal(
+			brief?.narrativeScale,
+			rating === "tooEasy" ? "simple" : "minimal",
+		);
 		assert.equal(brief?.language.complexity, expected);
 	}
 	console.log(

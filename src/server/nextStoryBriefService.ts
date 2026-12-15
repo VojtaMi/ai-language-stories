@@ -161,12 +161,8 @@ function boundedComplexity(
 	baseline: FeedbackComplexity,
 ): FeedbackComplexity {
 	const baselineIndex = FEEDBACK_COMPLEXITIES.indexOf(baseline);
-	const proposedIndex = FEEDBACK_COMPLEXITIES.indexOf(
-		proposed as FeedbackComplexity,
-	);
-	return proposedIndex === baselineIndex - 1
-		? (proposed as FeedbackComplexity)
-		: baseline;
+	const oneStepSimpler = FEEDBACK_COMPLEXITIES[baselineIndex - 1];
+	return proposed === oneStepSimpler ? oneStepSimpler : baseline;
 }
 
 /**
