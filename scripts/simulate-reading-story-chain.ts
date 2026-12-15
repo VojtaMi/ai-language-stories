@@ -515,7 +515,7 @@ export function evidenceFor(
 	};
 }
 
-async function simulateChain(
+export async function simulateChain(
 	options: StoryChainCliOptions,
 	learner: LearnerContext,
 	feedbackItems: ChainFeedback[],
