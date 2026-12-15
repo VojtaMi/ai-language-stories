@@ -15,6 +15,7 @@ import {
 	type StoryComplexity,
 } from "../nextStoryBrief";
 import type { StoryDifficulty } from "../storyFeedback";
+import { isObject } from "../structuredGeneration";
 import { completeStructuredAi } from "./aiService";
 
 const NEXT_STORY_BRIEF_MAX_TOKENS = 1600;
@@ -87,11 +88,21 @@ export async function generateNextStoryBrief(
 
 	try {
 		const value = parseJsonResponse(response);
-		const record =
-			value && typeof value === "object" && !Array.isArray(value)
-				? (value as Record<string, unknown>)
-				: null;
-		const { recentStory: recentStoryValue, ...briefValue } = record ?? {};
+		if (!isObject(value) || Array.isArray(value))
+			throw new Error("Invalid handoff");
+		const { recentStory, ...briefValue } = value;
+		// The model sometimes nests recentStory one level too deep. Separate
+		// the two payloads before validating each with its usual strict schema.
+		let recentStoryValue = recentStory;
+		if (
+			!("recentStory" in value) &&
+			isObject(briefValue.language) &&
+			"recentStory" in briefValue.language
+		) {
+			const { recentStory: nested, ...language } = briefValue.language;
+			recentStoryValue = nested;
+			briefValue.language = language;
+		}
 		const proposed = parseNextStoryBrief({ ...briefValue, narrativeScale });
 		const parsed = proposed && {
 			...proposed,

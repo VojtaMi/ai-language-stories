@@ -419,7 +419,7 @@ try {
 	);
 
 	// The rating, not the model, owns how much the next story may grow.
-	const handoffOpenai = (complexity: string) =>
+	const handoffOpenai = (complexity: string, extraLanguage = {}) =>
 		({
 			chat: {
 				completions: {
@@ -435,6 +435,7 @@ try {
 											progression: "reinforce",
 											complexity,
 											calibrationSnippets: ["Niko vidas la ŝlosilon."],
+											...extraLanguage,
 										},
 									}),
 								},
@@ -475,6 +476,34 @@ try {
 	}
 	console.log(
 		"checked finalization handoff: rating bounds scale and complexity",
+	);
+
+	// Observed in a live chain: the model closed language after recentStory.
+	const nestedId = "esperanto--story-j--0010";
+	const recentStory = {
+		motif: "finding sunlight",
+		protagonist: "homeowner",
+		setting: "yard",
+		elements: ["chair"],
+	};
+	await finalizeStoryEvidence(
+		handoffOpenai("similar", { recentStory }),
+		learner,
+		{
+			...evidence,
+			storyId: nestedId,
+			generationBrief: minimalBrief,
+			difficulty: "right",
+		},
+		"",
+	);
+	assert.equal(
+		(await readFinishEvidence(nestedId)).nextStoryBrief?.language.focus,
+		"Accusative -n",
+	);
+	assert.deepEqual(
+		(await readLearnerContext(learner)).storyMemory.recentStories[0],
+		{ ...recentStory, genreId: "esperanto" },
 	);
 
 	console.log("\nstory-finish evidence checks passed");
