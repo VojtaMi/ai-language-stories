@@ -1051,18 +1051,6 @@ body {
 		line-height: 1.75rem;
 	}
 
-	.saved-story {
-		grid-template-columns: 1fr;
-	}
-
-	.saved-story__actions {
-		justify-content: stretch;
-	}
-
-	.saved-story__actions button {
-		flex: 1;
-	}
-
 	.controls {
 		align-items: stretch;
 	}

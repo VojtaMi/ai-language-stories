@@ -1,0 +1,131 @@
+// Run against Vite. All saves and API calls are isolated in this browser context.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const browser = await chromium.launch();
+try {
+	const page = await browser.newPage({
+		baseURL: process.argv[2] ?? "http://127.0.0.1:5173",
+		viewport: { width: 390, height: 844 },
+		isMobile: true,
+		hasTouch: true,
+	});
+	page.setDefaultTimeout(5000);
+	const errors = [];
+	page.on("pageerror", (error) => errors.push(String(error)));
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	const scene = "/api/story-images/mobile/section_1.avif";
+	await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
+	await page.route("**/api/gallery/mobile", (route) =>
+		route.fulfill({ json: [scene] }),
+	);
+	await page.route("**/api/story-images/**", (route) =>
+		route.fulfill({
+			path: "public/images/finnish-story-hero.avif",
+			contentType: "image/avif",
+		}),
+	);
+	await page.goto("/favicon.svg");
+	await page.evaluate(async (scene) => {
+		const { localStoryStore } = await import("/src/storage/storyStore.ts");
+		const { readingImageParts } = await import(
+			"/src/reading_story/visualPlan.ts"
+		);
+		const parts = [
+			{
+				text: "Tavi iras al la lago. Li vidas la arbojn kaj la malgrandan domon apud la akvo. La suno brilas, kaj birdoj kantas en la arboj. Li sidas sur la bordo kaj atendas sian amikon.",
+			},
+			{ text: "Lia amiko venas. Ili iras kune al la domo." },
+		];
+		const title = "Apud la lago";
+		await localStoryStore.save({
+			id: "mobile",
+			title,
+			genreId: "esperanto",
+			updatedAt: new Date().toISOString(),
+			messages: [],
+			phase: "finished",
+			currentTarget: null,
+			readingPartIndex: 2,
+			backgroundImageUrl: scene,
+			backgroundImageSource: "generated",
+			segments: parts.map(({ text }, id) => ({
+				id,
+				text,
+				author: "ai",
+				narrationAudio: {
+					openingAudioUrl: "/sample.wav",
+					openingAudioSource: "generated",
+					openingAudioText: text,
+				},
+			})),
+			readingStory: {
+				title,
+				parts,
+				storySummary: title,
+				languageFocus: "Nature",
+				visualElements: ["lago"],
+				properNames: ["Tavi"],
+				imageScenes: readingImageParts(parts.length).map(() => ({
+					visible: [],
+					prompt: title,
+				})),
+			},
+			wordTranslations: {
+				iras: "goes",
+				lago: "lake",
+				domon: "house",
+				amikon: "friend",
+			},
+			storyWordLookups: ["lago"],
+		});
+	}, scene);
+	await page.addInitScript(() => {
+		window.Audio = class extends Audio {
+			play() {
+				return Promise.resolve();
+			}
+		};
+	});
+	await mkdir(".artifacts/mobile", { recursive: true });
+	const shot = async (name) =>
+		page.screenshot({ path: `.artifacts/mobile/${name}.png` });
+	const fits = async () =>
+		assert.ok(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+			"Horizontal overflow",
+		);
+	const button = (name) => page.getByRole("button", { name, exact: true });
+	await page.goto("/esperanto");
+	await button("Apud la lago").waitFor();
+	for (const width of [320, 390, 600]) {
+		await page.setViewportSize({ width, height: 844 });
+		await fits();
+		const poster = await page
+			.locator(".lesson-hero")
+			.evaluate((el) => getComputedStyle(el, "::before").backgroundSize);
+		assert.equal(poster, "contain");
+	}
+	await page.setViewportSize({ width: 390, height: 844 });
+	assert.ok(
+		(await page.locator(".saved-story__footer").boundingBox()).width > 300,
+	);
+	await shot("menu");
+	await fits();
+	await button("Apud la lago").tap();
+	await page.locator(".segment__select").first().tap();
+	await page.getByText("Part 1 of 2").waitFor();
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.waitForTimeout(900);
+	await shot("reader");
+	await fits();
+	assert.deepEqual(errors, []);
+	console.log("Mobile walkthrough passed");
+} finally {
+	await browser.close();
+}

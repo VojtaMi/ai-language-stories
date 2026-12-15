@@ -63,6 +63,7 @@ export default function MainMenu({
 			<div className="menu__settings">
 				<label className="menu__language-select">
 					<select
+						aria-label="Story language"
 						value={language.id}
 						onChange={(event) =>
 							onLanguageChange(event.target.value as LanguageId)
