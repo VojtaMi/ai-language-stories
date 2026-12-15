@@ -1042,6 +1042,31 @@ console.log(
 
 // --- Proofreading --------------------------------------------------------------
 
+// A logic edit can remove an unknown name, but malformed marks with the
+// same count would break positional narration later in the pipeline.
+for (const corrected of ["»Dankon,« diras Ana.", "«Dankon,« diras Ana."]) {
+	const original = "«Dankon, Lina,» diras Ana.";
+	const text = `${original} «Ĝis!» diras Lina.`;
+	const result = applyManuscriptCorrections(text, [{ original, corrected }], {
+		open: "«",
+		close: "»",
+	});
+	assert.equal(result.text, text);
+}
+assert.equal(
+	applyManuscriptCorrections(
+		"«Dankon, Lina,» diras Ana.",
+		[
+			{
+				original: "«Dankon, Lina,» diras Ana.",
+				corrected: "«Dankon,» diras Ana.",
+			},
+		],
+		{ open: "«", close: "»" },
+	).text,
+	"«Dankon,» diras Ana.",
+);
+
 const proofreadSource =
 	"Marco prope est. Livia dicit: «Marco, veni.» Una sacculus est. Una sacculus est.";
 const proofread = applyManuscriptCorrections(

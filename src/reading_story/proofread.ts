@@ -79,7 +79,7 @@ export function parseManuscriptCorrections(
 /**
  * Applies only corrections that are unambiguous, local substitutions: the
  * original occurs exactly once, and the replacement is a comparable sentence
- * rather than a rewrite, with the same dialogue marks, since dialogue
+ * rather than a rewrite, with the same ordered dialogue marks, since dialogue
  * attribution is positional. Anything else is dropped, so a confused
  * proofreader can at worst leave an error in place, never damage the prose
  * around it.
@@ -89,9 +89,10 @@ export function applyManuscriptCorrections(
 	corrections: ManuscriptCorrection[],
 	quotes: DialogueQuotes,
 ): { text: string; applied: ManuscriptCorrection[] } {
-	const quoteMarks = (value: string) =>
-		[...value].filter((mark) => mark === quotes.open || mark === quotes.close)
-			.length;
+	const quoteSequence = (value: string) =>
+		[...value]
+			.filter((mark) => mark === quotes.open || mark === quotes.close)
+			.join("");
 	let next = text;
 	const applied: ManuscriptCorrection[] = [];
 	for (const correction of corrections) {
@@ -102,7 +103,7 @@ export function applyManuscriptCorrections(
 		if (to.length > from.length * 1.5 + 10 || to.length < from.length * 0.5) {
 			continue;
 		}
-		if (quoteMarks(from) !== quoteMarks(to)) continue;
+		if (quoteSequence(from) !== quoteSequence(to)) continue;
 		const first = next.indexOf(from);
 		if (first === -1 || next.indexOf(from, first + 1) !== -1) continue;
 		next = next.slice(0, first) + to + next.slice(first + from.length);
