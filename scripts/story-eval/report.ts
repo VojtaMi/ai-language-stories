@@ -3,9 +3,9 @@ import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { readingImageParts } from "../../src/reading_story/visualPlan.ts";
 import { type Result, runPath } from "./results.ts";
 import { matching, type Review, readResults, reviews } from "./review.ts";
+import { illustrationScenes } from "./visual.ts";
 
 function escapeHtml(text: string) {
 	return text
@@ -38,35 +38,60 @@ function edits(r: Result) {
 		.join("");
 	return `<hr><b>${changes.length} ${changes.length === 1 ? "edit" : "edits"} applied</b>${rows}${fold("Editing history", JSON.stringify(r.edits, null, 2))}`;
 }
+function illustrations(
+	name: string,
+	id: string,
+	number: number,
+	scenes: ReturnType<typeof illustrationScenes>,
+) {
+	return scenes
+		.map(({ shownPart, sourceParts, prompt, visualContext }) => {
+			const image = `images/${id}/${number}/section_${shownPart}.webp`;
+			const img = existsSync(`${runPath(name)}/${image}`)
+				? `<img alt="Part ${shownPart}" src="../${name}/${image}">`
+				: "";
+			const duration =
+				sourceParts.length > 1
+					? ` · stays through part ${sourceParts.at(-1)}`
+					: "";
+			return (
+				img +
+				fold(
+					`Part ${shownPart} illustration${duration}`,
+					[prompt, visualContext].filter(Boolean).join("\n\n"),
+				)
+			);
+		})
+		.join("");
+}
 function card(name: string, r: Result) {
 	const { languageId, id } = r.input;
-	const body = r.manuscript
-		? prose(r.manuscript.title, [r.manuscript.text], languageId)
-		: r.steps
-				?.map((s, i) => {
-					const { story } = s;
-					const scenes = readingImageParts(story.parts.length)
-						.map((part, k) => {
-							const image = `images/${id}/${i + 1}/section_${part}.webp`;
-							const img = existsSync(`${runPath(name)}/${image}`)
-								? `<img alt="Part ${part}" src="../${name}/${image}">`
-								: "";
-							return (
-								img +
-								fold(
-									`Part ${part} illustration`,
-									story.imageScenes[k]?.prompt ?? "Missing",
-								)
+	const body =
+		r.input.kind === "visual" && r.visualPlan
+			? illustrations(
+					name,
+					id,
+					1,
+					illustrationScenes(r.input.parts, r.visualPlan),
+				)
+			: r.manuscript
+				? prose(r.manuscript.title, [r.manuscript.text], languageId)
+				: r.steps
+						?.map((s, i) => {
+							const { story } = s;
+							const scenes = illustrations(
+								name,
+								id,
+								i + 1,
+								illustrationScenes(story.parts, story),
 							);
+							return `<hr><small>Story ${i + 1} · ${escapeHtml(s.inputBrief.language.complexity)} → ${escapeHtml(s.feedback.difficulty ?? "unrated")} → ${escapeHtml(s.nextStoryBrief.language.complexity)}</small>${prose(
+								story.title,
+								story.parts.map((p) => p.text),
+								languageId,
+							)}${scenes}${fold("Feedback and next brief", JSON.stringify([s.feedback, s.nextStoryBrief], null, 2))}${fold("Editing history", JSON.stringify(s.generation ?? {}, null, 2))}`;
 						})
 						.join("");
-					return `<hr><small>Story ${i + 1} · ${escapeHtml(s.inputBrief.language.complexity)} → ${escapeHtml(s.feedback.difficulty ?? "unrated")} → ${escapeHtml(s.nextStoryBrief.language.complexity)}</small>${prose(
-						story.title,
-						story.parts.map((p) => p.text),
-						languageId,
-					)}${scenes}${fold("Feedback and next brief", JSON.stringify([s.feedback, s.nextStoryBrief], null, 2))}${fold("Editing history", JSON.stringify(s.generation ?? {}, null, 2))}`;
-				})
-				.join("");
 	return `<article><b>${escapeHtml(name)}</b> <small>${escapeHtml(r.model)} · ${escapeHtml(r.revision)} · ${(r.ms / 1000).toFixed(1)}s</small>${r.issues.map((x) => `<div class="flag">${escapeHtml(x)}</div>`).join("")}${body}${edits(r)}${r.notes.length ? fold("Advisory checks", r.notes.join("\n")) : ""}</article>`;
 }
 export async function report(name: string, compare?: string, judge = false) {
@@ -86,7 +111,11 @@ export async function report(name: string, compare?: string, judge = false) {
 			const { id, languageId } = r.input;
 			const v = verdicts[id];
 			const prior = compare ? card(compare, matching(baseline, r.input)) : "";
-			return `<section id="${id}"><h2>${escapeHtml(id)} <small>${languageId}</small></h2>${fold("Fixed inputs", JSON.stringify(r.input, null, 2))}<div class="pair">${prior}${card(name, r)}</div>${v ? fold(`Blind review · ${v.winner} · ${v.model}`, `${v.reason}\nFirst output shown to reviewer: ${v.first}`) : ""}</section>`;
+			const context =
+				r.input.kind === "visual"
+					? `<h3>${escapeHtml(r.input.title)}</h3><ol>${r.input.parts.map((p) => `<li>${escapeHtml(p.text)}</li>`).join("")}</ol><b>Expectations</b><ul>${r.input.expectations.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+					: "";
+			return `<section id="${id}"><h2>${escapeHtml(id)} <small>${languageId}</small></h2>${context}${fold("Fixed inputs", JSON.stringify(r.input, null, 2))}<div class="pair">${prior}${card(name, r)}</div>${v ? fold(`Blind review · ${v.winner} · ${v.model}`, `${v.reason}\nFirst output shown to reviewer: ${v.first}`) : ""}</section>`;
 		})
 		.join("");
 	const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Story review · ${name}</title>

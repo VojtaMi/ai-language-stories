@@ -1,8 +1,17 @@
 import assert from "node:assert/strict";
 import type { StoryChainStep } from "../scripts/simulate-reading-story-chain.ts";
 import { cases } from "../scripts/story-eval/cases.ts";
-import { checkChain, runPath } from "../scripts/story-eval/results.ts";
-import { matching, parseReview } from "../scripts/story-eval/review.ts";
+import {
+	checkChain,
+	checkVisualPlan,
+	runPath,
+} from "../scripts/story-eval/results.ts";
+import {
+	matching,
+	parseReview,
+	reviewRubric,
+	sample,
+} from "../scripts/story-eval/review.ts";
 import { getLanguage, starterBriefForLanguage } from "../src/languages.ts";
 
 const fixtures = await cases();
@@ -84,5 +93,63 @@ assert.equal(matching([reference], fixtures[0]), reference);
 assert.throws(() =>
 	matching([reference], { ...fixtures[0], languageId: "german" }),
 );
+
+const visuals = fixtures.filter((c) => c.kind === "visual");
+assert.deepEqual(
+	visuals.map((c) => c.id),
+	[
+		"visual-bakery",
+		"visual-tea",
+		"visual-bags",
+		"visual-craft",
+		"visual-bench",
+		"visual-control",
+	],
+);
+for (const c of visuals) {
+	assert.ok(c.expectations.length && c.cast.length && c.parts.length);
+	assert.ok(c.parts.every((p) => p.text.trim()));
+}
+const bakery = visuals[0];
+assert.throws(
+	() =>
+		matching([{ ...reference, input: bakery }], {
+			...bakery,
+			expectations: [],
+		}),
+	/different baseline/,
+);
+const plan = {
+	visualElements: [
+		{ name: "Ivo", description: "blue shirt" },
+		{ name: "loaf", description: "golden crust" },
+	],
+	properNames: ["Ivo"],
+	imageScenes: ["Arrives", "Asks", "Eats"].map((prompt) => ({
+		prompt,
+		visible: ["Ivo"],
+	})),
+};
+assert.deepEqual(checkVisualPlan(bakery.parts, plan), []);
+assert.deepEqual(
+	checkVisualPlan(bakery.parts, {
+		...plan,
+		imageScenes: [{ prompt: " ", visible: ["stranger"] }],
+	}),
+	["Wrong scene count", "Unknown visual element", "Empty scene prompt"],
+);
+const result = { ...reference, input: bakery, visualPlan: plan };
+assert.deepEqual(
+	sample(result),
+	plan.imageScenes.map(({ prompt }, i) => ({
+		shownPart: [1, 3, 5][i],
+		sourceParts: [[1, 2], [3, 4], [5]][i],
+		prompt,
+		visualContext: "Ivo: blue shirt",
+	})),
+);
+assert.throws(() => sample({ ...reference, input: bakery }), /Missing plan/);
+assert.match(reviewRubric("visual"), /fixed expectation/);
+assert.doesNotMatch(reviewRubric("manuscript"), /visualContext/);
 
 console.log("Story evaluation checks passed");

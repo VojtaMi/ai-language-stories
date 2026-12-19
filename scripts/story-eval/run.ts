@@ -6,6 +6,10 @@ import { getLanguage } from "../../src/languages.ts";
 import { checkReadingManuscriptLogic } from "../../src/reading_story/logicCheck.ts";
 import { generateReadingManuscript } from "../../src/reading_story/manuscript.ts";
 import { proofreadReadingManuscript } from "../../src/reading_story/proofread.ts";
+import {
+	generateReadingVisualPlan,
+	READING_STORY_VISUAL_MODEL,
+} from "../../src/reading_story/visualPlan.ts";
 import { completeStructuredAi } from "../../src/server/aiService.ts";
 import type { Complete } from "../../src/story.ts";
 import { scoreManuscriptDeterministically } from "../compare-text-models.ts";
@@ -16,7 +20,12 @@ import {
 } from "../simulate-reading-story-chain.ts";
 import { cases, type StoryCase } from "./cases.ts";
 import { report } from "./report.ts";
-import { checkChain, type Result, runPath } from "./results.ts";
+import {
+	checkChain,
+	checkVisualPlan,
+	type Result,
+	runPath,
+} from "./results.ts";
 import { matching, readResults } from "./review.ts";
 
 const { values } = parseArgs({
@@ -87,7 +96,10 @@ for (const input of selected) {
 	results.push({
 		input,
 		revision,
-		model: draft?.model ?? options.model,
+		model:
+			input.kind === "visual"
+				? READING_STORY_VISUAL_MODEL
+				: (draft?.model ?? options.model),
 		ms: Date.now() - start,
 		...output,
 	});
@@ -122,6 +134,19 @@ async function generate(
 			{ reasoningEffort: settings?.reasoningEffort },
 		);
 	const genre = getLanguage(input.languageId);
+	if (input.kind === "visual") {
+		const visualPlan = await generateReadingVisualPlan(
+			complete,
+			input.parts,
+			input.cast,
+			genre,
+		);
+		return {
+			visualPlan,
+			issues: checkVisualPlan(input.parts, visualPlan),
+			notes: [],
+		};
+	}
 	if (draft?.manuscript) {
 		const logic = await checkReadingManuscriptLogic(
 			complete,

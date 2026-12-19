@@ -155,7 +155,11 @@ function visualPlanStep(
 	otherwise: () => string | Promise<string>,
 ) {
 	if (system.includes("shared visual look")) {
-		return JSON.stringify({ visualElements, properNames: ["Mara"] });
+		return JSON.stringify({
+			visualElements,
+			properNames: ["Mara"],
+			continuity: ["The ticket office is already closed."],
+		});
 	}
 	if (system.includes("Plan one illustration")) {
 		return JSON.stringify({
@@ -871,9 +875,16 @@ assert.deepEqual(Object.keys(callData(sceneCalls[0])), [
 	"cast",
 	"storyParts",
 	"visualElements",
+	"continuity",
 	"section",
 ]);
 assert.deepEqual(callData(sceneCalls[0]).visualElements, visualElements);
+for (const sceneCall of sceneCalls) {
+	assert.deepEqual(callData(sceneCall).continuity, [
+		"The ticket office is already closed.",
+	]);
+}
+assert.ok(!("continuity" in visualPlan));
 assert.match(sceneSystem, /background people/i);
 assert.match(sceneSystem, /still on screen/i);
 // Each image shows only the first part of its pair, never a blend of both,

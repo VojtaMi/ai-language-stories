@@ -1,7 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ReadingStoryManuscript } from "../../src/reading_story/manuscript.ts";
 import type { ManuscriptReview } from "../../src/reading_story/proofread.ts";
-import { readingImageParts } from "../../src/reading_story/visualPlan.ts";
+import {
+	type ReadingStoryVisualPlan,
+	readingImageParts,
+} from "../../src/reading_story/visualPlan.ts";
 import type {
 	StoryChainScenario,
 	StoryChainStep,
@@ -15,6 +18,7 @@ export type Result = {
 	ms: number;
 	notes: string[];
 	issues: string[];
+	visualPlan?: ReadingStoryVisualPlan;
 	steps?: StoryChainStep[];
 	manuscript?: ReadingStoryManuscript;
 	edits?: {
@@ -88,19 +92,30 @@ export function checkChain(
 				: s.inputBrief.narrativeScale;
 		if (s.nextStoryBrief.narrativeScale !== scale)
 			fail("Unexpected narrative scale");
-		const { parts, imageScenes, visualElements } = s.story;
-		if (!parts.length || parts.some((p) => !p.text.trim()))
-			fail("Empty passage");
-		if (imageScenes.length !== readingImageParts(parts.length).length)
-			fail("Wrong scene count");
-		if (
-			imageScenes.some((scene) =>
-				scene.visible.some(
-					(name) => !visualElements.some((v) => v.name === name),
-				),
-			)
-		)
-			fail("Unknown visual element");
+		for (const issue of checkVisualPlan(s.story.parts, s.story)) fail(issue);
 	}
+	return issues;
+}
+
+export function checkVisualPlan(
+	parts: { text: string }[],
+	plan: ReadingStoryVisualPlan,
+) {
+	const issues: string[] = [];
+	const { imageScenes, visualElements } = plan;
+	if (!parts.length || parts.some((p) => !p.text.trim()))
+		issues.push("Empty passage");
+	if (imageScenes.length !== readingImageParts(parts.length).length)
+		issues.push("Wrong scene count");
+	if (
+		imageScenes.some((scene) =>
+			scene.visible.some(
+				(name) => !visualElements.some((v) => v.name === name),
+			),
+		)
+	)
+		issues.push("Unknown visual element");
+	if (imageScenes.some((scene) => !scene.prompt.trim()))
+		issues.push("Empty scene prompt");
 	return issues;
 }

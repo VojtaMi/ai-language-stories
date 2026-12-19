@@ -31,7 +31,8 @@ Rebuild a report offline with `npm run eval:report -- --name before` or add `--c
 | `--case lost,craft` | Two themes with fresh learners | A missing bag and a paper card. Check object visibility, identity, state changes and the ending |
 | `--case feedback` | [Five learner interactions](story-feedback-scenario.json) | Repeated easy ratings, a past-tense request, one missed-train theme, a hard rating and conflicting evidence |
 | `--case chain` | All three scenarios above | Seven stories through the text pipeline including editing, splitting, illustration plans and feedback |
-| `--case all` | All 13 cases | Broader regression review before a substantial change |
+| `--case visual` | Six fixed Esperanto texts, section boundaries and casts | Illustration prompts, visible element descriptions and continuity |
+| `--case all` | All 19 cases | Broader regression review before a substantial change |
 
 A manuscript case normally needs one generation call. Full stories use several model calls each, plus any repairs. Each blind review adds one call per uncached case. Start with the narrowest relevant cases. Use the existing [AI traces](ai-workflows.md) for provider usage and `npm run model:compare -- --help` for model-specific benchmarks.
 
@@ -43,6 +44,21 @@ npm run eval:stories -- --name edited --case esperanto__station-key,german__stat
 ```
 
 For an editor change, run the second command again under a fresh name against the original drafts. Compare the two edited runs with `eval:report`. The manuscript model label names the original writer. Timing for an edited run measures the two editing passes.
+
+## Visual planner regressions
+
+Run the production planner on fixed inputs before and after a change. The planner receives only the language, parts and cast. Reviewers see the same expectations in both runs. The report pairs each scene prompt with the descriptions passed to the illustrator and identifies the parts it covers.
+
+```sh
+npm run eval:stories -- --case visual --name visual-before
+# Change the planner, then compare the same inputs.
+npm run eval:stories -- --case visual --name visual-after --compare visual-before
+npm run eval:report -- --name visual-after --compare visual-before --judge
+```
+
+Use individual IDs to narrow the run. The [visual cases](../scripts/story-eval/visual.ts) cover an existing shortage (`visual-bakery`), a drink replacement (`visual-tea`), ownership (`visual-bags`), material changes (`visual-craft`), seat occupancy (`visual-bench`) and an ordinary reading scene (`visual-control`). The full suite normally makes 23 text calls per run, plus any repairs. A blind comparison adds six judge calls.
+
+The offline tests check the structure and reviewer inputs. The judge evaluates whether the plans satisfy the expectations and may flag mistakes in both versions. Check the actual renders separately. For example, place a matching first image at `<run directory>/images/visual-bakery/1/section_1.webp` and rebuild the report.
 
 ## Reading the evidence
 

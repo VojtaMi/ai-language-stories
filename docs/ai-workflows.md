@@ -42,7 +42,7 @@ introduced or missed it.
 ## Comparing generation changes
 
 Use the [story evaluation suite](story-evaluations.md) for fixed plots, repeatable
-feedback scenarios, editor replay and side-by-side reviews. Start with
+feedback scenarios, editor replay, isolated visual planning and side-by-side reviews. Start with
 `npm run eval:stories -- --list` to inspect the available cases offline.
 
 ## Reading a chain of stories in the real app

@@ -4,6 +4,7 @@ import {
 	loadStoryChainScenario,
 	type StoryChainScenario,
 } from "../simulate-reading-story-chain.ts";
+import { type VisualCase, visualCases } from "./visual.ts";
 
 const starters = [
 	[
@@ -60,10 +61,11 @@ type ChainCase = {
 	languageId: "esperanto" | "german";
 	scenario: StoryChainScenario;
 };
-export type StoryCase = (typeof manuscripts)[number] | ChainCase;
+export type StoryCase = (typeof manuscripts)[number] | ChainCase | VisualCase;
 export async function cases(): Promise<StoryCase[]> {
 	return [
 		...manuscripts,
+		...visualCases,
 		{
 			kind: "chain",
 			id: "feedback",
