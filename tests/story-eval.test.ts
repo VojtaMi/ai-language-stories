@@ -125,10 +125,12 @@ const plan = {
 		{ name: "loaf", description: "golden crust" },
 	],
 	properNames: ["Ivo"],
-	imageScenes: ["Arrives", "Asks", "Eats"].map((prompt) => ({
-		prompt,
-		visible: ["Ivo"],
-	})),
+	imageScenes: ["Wants bread", "Arrives", "Asks", "Pays", "Eats"].map(
+		(prompt) => ({
+			prompt,
+			visible: ["Ivo"],
+		}),
+	),
 };
 assert.deepEqual(checkVisualPlan(bakery.parts, plan), []);
 assert.deepEqual(
@@ -142,8 +144,7 @@ const result = { ...reference, input: bakery, visualPlan: plan };
 assert.deepEqual(
 	sample(result),
 	plan.imageScenes.map(({ prompt }, i) => ({
-		shownPart: [1, 3, 5][i],
-		sourceParts: [[1, 2], [3, 4], [5]][i],
+		shownPart: i + 1,
 		prompt,
 		visualContext: "Ivo: blue shirt",
 	})),

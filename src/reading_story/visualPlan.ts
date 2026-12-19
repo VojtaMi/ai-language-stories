@@ -28,64 +28,8 @@ export interface ReadingStoryVisualPlan {
 	visualElements: ReadingVisualElement[];
 	/** Exact character and place names excluded from vocabulary translation. */
 	properNames: string[];
-	/** One scene per image part; see {@link readingImageParts}. */
+	/** One scene per story part, in order. */
 	imageScenes: ReadingImageScene[];
-}
-
-export interface ReadingStoryImageSection {
-	number: number;
-	/** The parts this image stays on screen for. */
-	sourceParts: number[];
-	/** The one part the image shows: the first, on screen when the image appears. */
-	shownPart: number;
-	text: string;
-}
-
-/**
- * The 1-based parts that get their own image: every odd part, and the last
- * part, so the ending never shows an earlier moment. Other parts keep the
- * image before them on screen.
- */
-export function readingImageParts(partCount: number): number[] {
-	const imageParts: number[] = [];
-	for (let part = 1; part <= partCount; part += 2) imageParts.push(part);
-	if (partCount > 0 && imageParts[imageParts.length - 1] !== partCount) {
-		imageParts.push(partCount);
-	}
-	return imageParts;
-}
-
-export function isReadingImagePart(partIndex: number, partCount: number) {
-	return readingImageParts(partCount).includes(partIndex);
-}
-
-/** The index into imagePrompts of the image on screen at `partIndex` (1-based). */
-export function readingImageIndex(partIndex: number, partCount: number) {
-	return (
-		readingImageParts(partCount).filter((part) => part <= partIndex).length - 1
-	);
-}
-
-/**
- * Pick the one moment each image shows deterministically, so the model only
- * designs scenes and never blends two moments.
- */
-export function buildReadingImageSections(
-	parts: ReadingStoryPart[],
-): ReadingStoryImageSection[] {
-	const imageParts = readingImageParts(parts.length);
-	return imageParts.map((shownPart, index) => {
-		const nextImagePart = imageParts[index + 1] ?? parts.length + 1;
-		return {
-			number: index + 1,
-			sourceParts: Array.from(
-				{ length: nextImagePart - shownPart },
-				(_, offset) => shownPart + offset,
-			),
-			shownPart,
-			text: parts[shownPart - 1].text,
-		};
-	});
 }
 
 /**
@@ -130,7 +74,7 @@ Return only valid JSON matching exactly:
 function imageScenePrompt(genre: Language, finalPart: boolean) {
 	return `Plan one illustration for a finished ${genre.label} reading story.
 
-section is the one story part this image shows. Do not illustrate anything outside it. storyParts is the whole story, in order; use it only to know what is true at this moment, such as the weather, the light, or where everyone and everything is. Never show what happens in other parts. section.stillOnScreenDuring, when present, holds the next parts, which the reader reads while this image is still on screen. Nothing visible may contradict them: what they reveal about this place that is already true at this moment, such as who is there or which seats are taken, must be shown that way. Their events are still not shown. cast says who each character is. visualElements are the story's recurring elements, already designed.
+section is the one story part this image shows. Do not illustrate anything outside it. storyParts is the whole story, in order; use it only to know what is true at this moment, such as the weather, the light, or where everyone and everything is. Never show what happens in other parts. cast says who each character is. visualElements are the story's recurring elements, already designed.
 
 The illustrator receives only prompt and visible descriptions. Apply continuity at the selected instant:
 - Describe the current state, including empty spaces and relevant absences in the background. Include fixed furniture whenever its part of the location is in view, even before anyone uses it.
@@ -313,24 +257,16 @@ export async function generateReadingVisualPlan(
 	);
 	const elementNames = look.visualElements.map((element) => element.name);
 	const imageScenes = await Promise.all(
-		buildReadingImageSections(parts).map((section) =>
+		storyParts.map((text, index) =>
 			completeVisualStep(
 				complete,
-				imageScenePrompt(genre, section.shownPart === parts.length),
+				imageScenePrompt(genre, index + 1 === parts.length),
 				{
 					cast,
 					storyParts,
 					visualElements: look.visualElements,
 					continuity,
-					section: {
-						part: section.shownPart,
-						text: section.text,
-						...(section.sourceParts.length > 1 && {
-							stillOnScreenDuring: section.sourceParts
-								.slice(1)
-								.map((part) => parts[part - 1].text),
-						}),
-					},
+					section: { part: index + 1, text },
 				},
 				VISUAL_SCENE_MAX_TOKENS,
 				(raw) => parseImageScene(parseObject(raw, "image scene"), elementNames),

@@ -1,6 +1,5 @@
 import type { CastMember } from "../../src/reading_story/manuscript.ts";
 import {
-	buildReadingImageSections,
 	imageVisualContext,
 	type ReadingStoryVisualPlan,
 } from "../../src/reading_story/visualPlan.ts";
@@ -228,17 +227,14 @@ export function illustrationScenes(
 	parts: ReadingStoryPart[],
 	plan: ReadingStoryVisualPlan,
 ) {
-	return buildReadingImageSections(parts).map(
-		({ shownPart, sourceParts }, i) => {
-			const scene = plan.imageScenes[i];
-			return {
-				shownPart,
-				sourceParts,
-				prompt: scene?.prompt ?? "Missing",
-				visualContext: scene
-					? imageVisualContext(plan.visualElements, scene)
-					: "",
-			};
-		},
-	);
+	return parts.map((_, i) => {
+		const scene = plan.imageScenes[i];
+		return {
+			shownPart: i + 1,
+			prompt: scene?.prompt ?? "Missing",
+			visualContext: scene
+				? imageVisualContext(plan.visualElements, scene)
+				: "",
+		};
+	});
 }

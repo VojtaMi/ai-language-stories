@@ -72,7 +72,7 @@ async function readStory(number, difficulty) {
 			.first()
 			.innerText();
 		const [, current, total] = progress.match(/Part (\d+) of (\d+)/);
-		await waitForPartImage(storyId, Number(current), Number(total));
+		await waitForPartImage(storyId, Number(current));
 		const shot = join(out, `story-${number}-part-${current}.png`);
 		await page.screenshot({ path: shot });
 		parts.push({ part: Number(current), shot, text: await currentPartText() });
@@ -106,12 +106,7 @@ async function readStory(number, difficulty) {
 	};
 }
 
-/** Parts that start a new image wait until it exists, so the shot shows it. */
-async function waitForPartImage(storyId, part, total) {
-	const imageParts = [];
-	for (let p = 1; p <= total; p += 2) imageParts.push(p);
-	if (imageParts.at(-1) !== total) imageParts.push(total);
-	if (!imageParts.includes(part)) return;
+async function waitForPartImage(storyId, part) {
 	const url = `${base}/api/story-images/${storyId}/section_${part}.webp`;
 	const deadline = Date.now() + 5 * 60_000;
 	while (Date.now() < deadline) {

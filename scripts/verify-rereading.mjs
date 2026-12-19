@@ -33,9 +33,6 @@ try {
 	await page.goto("/favicon.svg");
 	await page.evaluate(async (images) => {
 		const { localStoryStore } = await import("/src/storage/storyStore.ts");
-		const { readingImageParts } = await import(
-			"/src/reading_story/visualPlan.ts"
-		);
 		const parts = [
 			{ text: "La kato dormas." },
 			{ text: "La hundo vidas la katon. La kato dormas." },
@@ -69,7 +66,7 @@ try {
 				languageFocus: "Animals",
 				visualElements: ["kato"],
 				properNames: [],
-				imageScenes: readingImageParts(parts.length).map(() => ({
+				imageScenes: parts.map(() => ({
 					visible: [],
 					prompt: title,
 				})),

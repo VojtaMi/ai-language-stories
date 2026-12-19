@@ -34,9 +34,6 @@ try {
 	await page.goto("/favicon.svg");
 	await page.evaluate(async (scene) => {
 		const { localStoryStore } = await import("/src/storage/storyStore.ts");
-		const { readingImageParts } = await import(
-			"/src/reading_story/visualPlan.ts"
-		);
 		const parts = [
 			{
 				text: "Tavi iras al la lago. Li vidas la arbojn kaj la malgrandan domon apud la akvo. La suno brilas, kaj birdoj kantas en la arboj. Li sidas sur la bordo kaj atendas sian amikon.",
@@ -72,7 +69,7 @@ try {
 				languageFocus: "Nature",
 				visualElements: ["lago"],
 				properNames: ["Tavi"],
-				imageScenes: readingImageParts(parts.length).map(() => ({
+				imageScenes: parts.map(() => ({
 					visible: [],
 					prompt: title,
 				})),

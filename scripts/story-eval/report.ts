@@ -45,19 +45,15 @@ function illustrations(
 	scenes: ReturnType<typeof illustrationScenes>,
 ) {
 	return scenes
-		.map(({ shownPart, sourceParts, prompt, visualContext }) => {
+		.map(({ shownPart, prompt, visualContext }) => {
 			const image = `images/${id}/${number}/section_${shownPart}.webp`;
 			const img = existsSync(`${runPath(name)}/${image}`)
 				? `<img alt="Part ${shownPart}" src="../${name}/${image}">`
 				: "";
-			const duration =
-				sourceParts.length > 1
-					? ` · stays through part ${sourceParts.at(-1)}`
-					: "";
 			return (
 				img +
 				fold(
-					`Part ${shownPart} illustration${duration}`,
+					`Part ${shownPart} illustration`,
 					[prompt, visualContext].filter(Boolean).join("\n\n"),
 				)
 			);

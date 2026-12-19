@@ -109,7 +109,6 @@ function readingMediaSection(
 	return {
 		storyId,
 		partIndex,
-		partCount: story.parts.length,
 		narrationVoice,
 		text: part.text,
 		imagePrompt: readingImagePrompt(story, partIndex),
@@ -174,7 +173,9 @@ export function useStorySession({
 		string
 	> | null>(null);
 	const [readingStory, setReadingStory] = useState<ReadingStory | null>(null);
-	const [readingPartIndex, setReadingPartIndex] = useState<number | null>(null);
+	const [readingPartIndex, setReadingPartIndexState] = useState<number | null>(
+		null,
+	);
 	const [narrationVoice, setNarrationVoice] = useState<NarrationVoiceId>(
 		DEFAULT_NARRATION_VOICE,
 	);
@@ -306,9 +307,11 @@ export function useStorySession({
 		wordTranslationsRef.current = wordTranslations;
 	}, [wordTranslations]);
 
-	useEffect(() => {
-		readingPartIndexRef.current = readingPartIndex;
-	}, [readingPartIndex]);
+	// A cached image can resolve before the next render commits.
+	const setReadingPartIndex = useCallback((index: number | null) => {
+		readingPartIndexRef.current = index;
+		setReadingPartIndexState(index);
+	}, []);
 
 	useEffect(() => {
 		narrationVoiceRef.current = narrationVoice;
@@ -442,7 +445,12 @@ export function useStorySession({
 	const applyReadingBackground = useCallback(
 		async (section: ReadingMediaSection) => {
 			const image = await readingMediaRef.current.requestBackground(section);
-			if (!image || activeSaveIdRef.current !== section.storyId) return;
+			if (
+				!image ||
+				activeSaveIdRef.current !== section.storyId ||
+				readingPartIndexRef.current !== section.partIndex
+			)
+				return;
 
 			setBackgroundImage(image);
 			await persistStoryMedia(section.storyId, image);
@@ -661,6 +669,7 @@ export function useStorySession({
 		retryReadingPreparationLifecycle,
 		resetStoryFeedback,
 		updateWordLookups,
+		setReadingPartIndex,
 	]);
 
 	const requestStoryRecap = useCallback(
@@ -910,8 +919,6 @@ export function useStorySession({
 			}),
 		);
 
-		// The background this section was prepared with, applied the moment it is
-		// there; sections the cadence skips keep the previous image.
 		void applyReadingBackground(nextSection);
 		prepareNextReadingSection(genre, activeSaveId, readingStory, nextPartIndex);
 	}, [
@@ -930,6 +937,7 @@ export function useStorySession({
 		readingPartIndex,
 		generateAndApplyStoryRecap,
 		segments,
+		setReadingPartIndex,
 	]);
 
 	const retryOpeningAudio = useCallback(() => {
@@ -1108,6 +1116,7 @@ export function useStorySession({
 		segments,
 		finalizeReadingEvidence,
 		resolveStoryFeedback,
+		setReadingPartIndex,
 	]);
 
 	const resumeStory = useCallback(
@@ -1210,6 +1219,13 @@ export function useStorySession({
 					});
 				if (activeSaveIdRef.current !== save.id) return;
 
+				// A save made while an image was loading may still show the previous section.
+				if (savedBackgroundImage.backgroundImageSource === "generated") {
+					Object.assign(
+						imageMap,
+						buildSectionImageMap([savedBackgroundImage.backgroundImageUrl]),
+					);
+				}
 				seedReadingMediaFromHistory({
 					selected,
 					saveId: save.id,
@@ -1226,18 +1242,18 @@ export function useStorySession({
 					savedNarrationVoice,
 				);
 				if (currentSection) {
-					readingMediaRef.current.seed(currentSection, {
-						...(isStoryOpeningAudioForText(
+					if (
+						isStoryOpeningAudioForText(
 							savedOpeningAudio,
 							currentSection.text,
 							savedNarrationVoice,
 						)
-							? { openingAudio: savedOpeningAudio }
-							: {}),
-						...(savedBackgroundImage.backgroundImageSource === "generated"
-							? { backgroundImage: savedBackgroundImage }
-							: {}),
-					});
+					) {
+						readingMediaRef.current.seed(currentSection, {
+							openingAudio: savedOpeningAudio,
+						});
+					}
+					void applyReadingBackground(currentSection);
 				}
 				prepareNextReadingSection(selected, save.id, story, partIndex);
 			} catch (err) {
@@ -1248,12 +1264,14 @@ export function useStorySession({
 			}
 		},
 		[
+			applyReadingBackground,
 			onSavesError,
 			onViewChange,
 			prepareNextReadingSection,
 			seedReadingMediaFromHistory,
 			loadStoryFeedbackFromSave,
 			updateWordLookups,
+			setReadingPartIndex,
 		],
 	);
 

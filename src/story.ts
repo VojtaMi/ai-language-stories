@@ -24,8 +24,6 @@ import {
 	parseVisualElements,
 	type ReadingImageScene,
 	type ReadingVisualElement,
-	readingImageIndex,
-	readingImageParts,
 } from "./reading_story/visualPlan";
 import { prepareReadingStoryPlot } from "./readingStoryPlot";
 
@@ -75,7 +73,7 @@ export interface ReadingStory {
 	visualElements: ReadingVisualElement[];
 	/** Character and place names excluded from vocabulary translation. */
 	properNames: string[];
-	/** One scene per image part, in narrative order; see {@link readingImageParts}. */
+	/** One scene per story part, in narrative order. */
 	imageScenes: ReadingImageScene[];
 	parts: ReadingStoryPart[];
 	/**
@@ -135,7 +133,7 @@ function readingImageScene(
 	story: ReadingStory,
 	partIndex: number,
 ): ReadingImageScene {
-	return story.imageScenes[readingImageIndex(partIndex, story.parts.length)];
+	return story.imageScenes[partIndex - 1];
 }
 
 /**
@@ -154,9 +152,7 @@ export function readingVisualContext(
 }
 
 /**
- * The image prompt for the section at `partIndex` (1-based): the image of the
- * nearest image part at or before it (see {@link readingImageParts}). This is
- * the dominant action the image should depict; the stable identities are
+ * The dominant action the image should depict; the stable identities are
  * supplied separately by {@link readingVisualContext}.
  */
 export function readingImagePrompt(
@@ -267,8 +263,7 @@ export function isSupportedReadingStory(story: unknown): story is ReadingStory {
 		parts.every((part) => Boolean(part?.text?.trim())) &&
 		Array.isArray(readingStory.properNames) &&
 		Array.isArray(readingStory.imageScenes) &&
-		readingStory.imageScenes.length ===
-			readingImageParts(parts.length).length &&
+		readingStory.imageScenes.length === parts.length &&
 		readingStory.imageScenes.every(
 			(scene) => Array.isArray(scene?.visible) && Boolean(scene.prompt?.trim()),
 		)
@@ -315,7 +310,7 @@ export function parseReadingStory(raw: string): ReadingStory {
 	const imageScenes = parsed.imageScenes.map((scene) =>
 		parseImageScene(scene, elementNames),
 	);
-	const imageCount = readingImageParts(parsed.parts.length).length;
+	const imageCount = parsed.parts.length;
 	if (imageScenes.length !== imageCount) {
 		throw new Error(
 			`The reading story has ${imageScenes.length} image scenes instead of ${imageCount}.`,

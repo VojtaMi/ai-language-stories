@@ -1,10 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ReadingStoryManuscript } from "../../src/reading_story/manuscript.ts";
 import type { ManuscriptReview } from "../../src/reading_story/proofread.ts";
-import {
-	type ReadingStoryVisualPlan,
-	readingImageParts,
-} from "../../src/reading_story/visualPlan.ts";
+import type { ReadingStoryVisualPlan } from "../../src/reading_story/visualPlan.ts";
 import type {
 	StoryChainScenario,
 	StoryChainStep,
@@ -105,8 +102,7 @@ export function checkVisualPlan(
 	const { imageScenes, visualElements } = plan;
 	if (!parts.length || parts.some((p) => !p.text.trim()))
 		issues.push("Empty passage");
-	if (imageScenes.length !== readingImageParts(parts.length).length)
-		issues.push("Wrong scene count");
+	if (imageScenes.length !== parts.length) issues.push("Wrong scene count");
 	if (
 		imageScenes.some((scene) =>
 			scene.visible.some(

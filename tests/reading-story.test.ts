@@ -41,14 +41,11 @@ import {
 	splitReadingManuscript,
 } from "../src/reading_story/split.ts";
 import {
-	buildReadingImageSections,
 	generateReadingVisualPlan,
 	imageVisualContext,
 	parseImageScene,
 	parseVisualElements,
 	READING_STORY_VISUAL_MODEL,
-	readingImageIndex,
-	readingImageParts,
 } from "../src/reading_story/visualPlan.ts";
 import {
 	prepareReadingStoryPlot,
@@ -170,10 +167,7 @@ function visualPlanStep(
 	return otherwise();
 }
 
-function finalStoryJson(
-	partCount = 5,
-	imageCount = readingImageParts(partCount).length,
-) {
+function finalStoryJson(partCount = 5, imageCount = partCount) {
 	return JSON.stringify({
 		title: manuscript.title,
 		storySummary: "Mara finds the correct train.",
@@ -857,7 +851,7 @@ const visualPlan = await generateReadingVisualPlan(
 const callData = (messages: ChatMessage[]) =>
 	JSON.parse(messages[1].content.split("\n\n").at(-1) ?? "");
 // One look call, then one scene call per image.
-assert.equal(visualCalls.length, 3);
+assert.equal(visualCalls.length, 4);
 const [lookCall, ...sceneCalls] = visualCalls;
 assert.match(lookCall[0].content, /shared visual look/i);
 assert.match(lookCall[0].content, /Never state in a description where/i);
@@ -886,45 +880,16 @@ for (const sceneCall of sceneCalls) {
 }
 assert.ok(!("continuity" in visualPlan));
 assert.match(sceneSystem, /background people/i);
-assert.match(sceneSystem, /still on screen/i);
-// Each image shows only the first part of its pair, never a blend of both,
-// but sees the part read under it so it never contradicts that part.
 assert.deepEqual(
 	sceneCalls.map((call) => callData(call).section),
-	[
-		{ part: 1, text: parts[0].text, stillOnScreenDuring: [parts[1].text] },
-		{ part: 3, text: parts[2].text },
-	],
+	parts.map(({ text }, i) => ({ part: i + 1, text })),
 );
-assert.equal(visualPlan.imageScenes.length, 2);
+assert.equal(visualPlan.imageScenes.length, parts.length);
 assert.deepEqual(visualPlan.properNames, ["Mara"]);
 // Only elements present at the moment reach the image, worded as the look defined them.
 assert.equal(
 	imageVisualContext(visualPlan.visualElements, visualPlan.imageScenes[0]),
 	"Mara: A woman in her thirties with short black hair and a green coat.\nthe station: Stone platforms and a glass roof.",
-);
-
-assert.deepEqual(buildReadingImageSections([parts[0]]), [
-	{ number: 1, sourceParts: [1], shownPart: 1, text: parts[0].text },
-]);
-
-// Odd parts and the last part get an image; the others keep the one before.
-assert.deepEqual(readingImageParts(4), [1, 3, 4]);
-assert.deepEqual(readingImageParts(5), [1, 3, 5]);
-assert.deepEqual(readingImageParts(1), [1]);
-assert.deepEqual(
-	[1, 2, 3, 4].map((part) => readingImageIndex(part, 4)),
-	[0, 0, 1, 2],
-);
-assert.deepEqual(
-	buildReadingImageSections(
-		["One.", "Two.", "Three.", "Four."].map((text) => ({ text })),
-	).map(({ sourceParts, shownPart }) => ({ sourceParts, shownPart })),
-	[
-		{ sourceParts: [1, 2], shownPart: 1 },
-		{ sourceParts: [3], shownPart: 3 },
-		{ sourceParts: [4], shownPart: 4 },
-	],
 );
 
 assert.throws(
@@ -959,7 +924,7 @@ const repairedVisualPlan = await generateReadingVisualPlan(
 );
 assert.deepEqual(
 	repairedVisualPlan.imageScenes.map((scene) => scene.prompt),
-	["Mara boards.", "Mara boards."],
+	["Mara boards.", "Mara boards.", "Mara boards."],
 );
 const sceneRepair = sceneRepairCalls.find((call) =>
 	call[0].content.includes("Repair the supplied rejectedOutput"),
@@ -1022,7 +987,7 @@ const generated = await generateReadingStory(
 	{ nextStoryBrief, reasoningEffort: "medium" },
 );
 assert.equal(generated.parts.length, 3);
-assert.equal(generated.imageScenes.length, 2);
+assert.equal(generated.imageScenes.length, 3);
 assert.equal(
 	generated.storySummary,
 	"A commuter asks for directions and finds the correct train.",
@@ -1038,6 +1003,7 @@ assert.deepEqual(
 		{ model: READING_STORY_LOGIC_MODEL, reasoningEffort: "medium" },
 		{ model: READING_STORY_PROOFREAD_MODEL, reasoningEffort: "medium" },
 		{ model: DEFAULT_TEXT_MODEL },
+		{ model: READING_STORY_VISUAL_MODEL, reasoningEffort: "low" },
 		{ model: READING_STORY_VISUAL_MODEL, reasoningEffort: "low" },
 		{ model: READING_STORY_VISUAL_MODEL, reasoningEffort: "low" },
 		{ model: READING_STORY_VISUAL_MODEL, reasoningEffort: "low" },
@@ -1147,15 +1113,19 @@ console.log(
 	"checked reading story: a failed logic check or proofread keeps the manuscript",
 );
 
-// --- Final story validation and dynamic media cadence ------------------------
+// --- Final story validation and section images ------------------------
 
 const parsed = parseReadingStory(finalStoryJson(5));
 assert.equal(parsed.parts.length, 5);
-assert.equal(parsed.imageScenes.length, 3);
-assert.equal(readingImagePrompt(parsed, 1), "Settled scene 1.");
-assert.equal(readingImagePrompt(parsed, 2), "Settled scene 1.");
-assert.equal(readingImagePrompt(parsed, 3), "Settled scene 2.");
-assert.equal(readingImagePrompt(parsed, 5), "Settled scene 3.");
+assert.equal(parsed.imageScenes.length, 5);
+for (let part = 1; part <= 5; part++)
+	assert.equal(readingImagePrompt(parsed, part), `Settled scene ${part}.`);
+assert.ok(
+	!isSupportedReadingStory({
+		...parsed,
+		imageScenes: parsed.imageScenes.slice(0, 3),
+	}),
+);
 assert.match(readingVisualContext(parsed, 3), /^Mara: .*\nthe station: /);
 assert.doesNotMatch(readingVisualContext(parsed, 3), /ticket/);
 assert.throws(() => parseReadingStory(finalStoryJson(5, 2)));
@@ -1341,7 +1311,6 @@ function section(partIndex: number): ReadingMediaSection {
 	return {
 		storyId: "kvieta-mateno--1234abcd",
 		partIndex,
-		partCount: story.parts.length,
 		narrationVoice: voice,
 		text: story.parts[partIndex - 1].text,
 		imagePrompt: readingImagePrompt(story, partIndex),
@@ -1357,10 +1326,10 @@ const media = createReadingMedia({
 		audioCalls += 1;
 		return null;
 	},
-	generateBackground: async (): Promise<StoryBackgroundImage> => {
+	generateBackground: async ({ partIndex }): Promise<StoryBackgroundImage> => {
 		imageCalls += 1;
 		return {
-			backgroundImageUrl: "/api/story-images/x/section_3.webp",
+			backgroundImageUrl: `/api/story-images/x/section_${partIndex}.webp`,
 			backgroundImageSource: "generated",
 		};
 	},
@@ -1377,7 +1346,11 @@ assert.equal(
 );
 await media.requestBackground(section(3));
 assert.equal(imageCalls, 1);
-assert.equal(await media.requestBackground(section(4)), null);
+assert.equal(
+	(await media.requestBackground(section(4)))?.backgroundImageUrl,
+	"/api/story-images/x/section_4.webp",
+);
+await media.requestBackground(section(4));
 media.seed(section(5), {
 	backgroundImage: {
 		backgroundImageUrl: "/api/story-images/x/section_5.webp",
@@ -1388,16 +1361,8 @@ assert.equal(
 	(await media.requestBackground(section(5)))?.backgroundImageUrl,
 	"/api/story-images/x/section_5.webp",
 );
-assert.equal(imageCalls, 1);
-// The last part always gets its own image, even when it is even.
-assert.equal(
-	await media.requestBackground({ ...section(4), partCount: 4 }),
-	await media.requestBackground({ ...section(4), partCount: 4 }),
-);
 assert.equal(imageCalls, 2);
-console.log(
-	"checked reading media: one provider call per odd section and the last",
-);
+console.log("checked reading media: one provider call per unseeded section");
 
 {
 	// The quoted span tells the particle from the preposition `auf` before it.
